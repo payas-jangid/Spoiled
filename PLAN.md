@@ -92,12 +92,12 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 1 — Domain Core & Progress-Gated PostgreSQL Layer
 **Objective:** Model titles, units, progress cursors, and chunks with strict spoiler invariants and full database migrations.
-- [ ] Pure domain entities (`MediaTitle`, `MediaUnit`, `ProgressCursor`, `StoryChunk`) + `ProgressCursor` comparison rules
-- [ ] Domain port protocols (`ChunkRepository`, `TitleRepository`, `EmbeddingProvider`, `LLMProvider`, `CacheStore`)
-- [ ] Unit tests verifying progress ordering across seasons/chapters and boundary conditions
-- [ ] Async SQLAlchemy engine, ORM models, and Alembic setup
-- [ ] Migration: `pgvector` extension, `story_chunks` table (`vector` HNSW index + `tsvector` generated GIN index + `content_hash` unique constraint)
-- [ ] Postgres repository adapters + integration tests against Docker Postgres
+- [x] Pure domain entities (`MediaTitle`, `MediaUnit`, `ProgressCursor`, `StoryChunk`) + `ProgressCursor` comparison rules
+- [x] Domain port protocols (`ChunkRepository`, `TitleRepository`, `EmbeddingProvider`, `LLMProvider`, `CacheStore`)
+- [x] Unit tests verifying progress ordering across seasons/chapters and boundary conditions
+- [x] Async SQLAlchemy engine, ORM models, and Alembic setup
+- [x] Migration: `pgvector` extension, `story_chunks` table (`vector` HNSW index + `tsvector` generated GIN index + `content_hash` unique constraint)
+- [x] Postgres repository adapters + integration tests against Docker Postgres
 
 ### Phase 2 — Pluggable Ingestion Pipeline & Async Worker
 **Objective:** Ingest real story content (episode recaps, `.srt` subtitles, book chapter notes) safely, incrementally, and asynchronously.
