@@ -71,4 +71,4 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 
 ## Project Status
 
-**Phase 0 (Architecture & Foundation)** complete — Docker stack, clean Ports & Adapters layers, `/health` & `/ready` endpoints, boundary tests, and CI are wired. Next up: **Phase 1 (Domain Core & Progress-Gated Postgres Schema)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phase 1 (Domain Core & Progress-Gated Postgres Layer)** complete — `ProgressCursor` invariants, `pgvector` HNSW + `tsvector` GIN Alembic migrations, and spoiler-gated repositories are verified with unit and Docker integration tests. Next up: **Phase 2 (Pluggable Ingestion Pipeline & Async Worker)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
