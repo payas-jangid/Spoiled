@@ -1,4 +1,4 @@
-# SpoilerShield — Engineering Plan & Phased Roadmap
+# Spoiled — Engineering Plan & Phased Roadmap
 
 > **Goal:** Build a production-grade, portfolio-flagship, spoiler-safe companion and real-time watch-club backend + web app using clean layered architecture, modern Hybrid RAG, and verifiable evaluations.
 
