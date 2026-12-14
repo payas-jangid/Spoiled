@@ -84,11 +84,11 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 0 — Foundation, Layered Skeleton & CI
 **Objective:** Lock in clean folder boundaries, local Docker services (`postgres` + `pgvector`, `redis`), linting, and automated CI before writing business logic.
-- [ ] Docker Compose (`pgvector/pgvector:pg16`, `redis:7-alpine`) + `.env.example`
-- [ ] Backend package setup (`pyproject.toml`, `ruff`, `pytest`, `pydantic-settings`)
-- [ ] Clean layer skeleton (`domain/`, `services/`, `adapters/`, `api/`, `workers/`, `container.py`)
-- [ ] FastAPI health/readiness endpoints (`/health`, `/ready` probing Postgres & Redis)
-- [ ] GitHub Actions CI workflow (lint + unit tests on every push & PR)
+- [x] Docker Compose (`pgvector/pgvector:pg16`, `redis:7-alpine`) + `.env.example`
+- [x] Backend package setup (`pyproject.toml`, `ruff`, `pytest`, `pydantic-settings`)
+- [x] Clean layer skeleton (`domain/`, `services/`, `adapters/`, `api/`, `workers/`, `container.py`)
+- [x] FastAPI health/readiness endpoints (`/health`, `/ready` probing Postgres & Redis)
+- [x] GitHub Actions CI workflow (lint + unit tests on every push & PR)
 
 ### Phase 1 — Domain Core & Progress-Gated PostgreSQL Layer
 **Objective:** Model titles, units, progress cursors, and chunks with strict spoiler invariants and full database migrations.

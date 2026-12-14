@@ -71,4 +71,4 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 
 ## Project Status
 
-Currently in **Phase 0 (Architecture & Foundation)**. See [PLAN.md](./PLAN.md) for the detailed phased implementation roadmap, layer contracts, and milestone checklist.
+**Phase 0 (Architecture & Foundation)** complete — Docker stack, clean Ports & Adapters layers, `/health` & `/ready` endpoints, boundary tests, and CI are wired. Next up: **Phase 1 (Domain Core & Progress-Gated Postgres Schema)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
