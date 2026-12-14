@@ -20,8 +20,8 @@ class Settings(BaseSettings):
     app_debug: bool = False
     api_v1_prefix: str = "/api/v1"
 
-    database_url: str = "postgresql+asyncpg://spoiled:spoiled_dev_password@localhost:5432/spoiled"
-    redis_url: str = "redis://localhost:6379/0"
+    database_url: str = "postgresql+asyncpg://spoiled:spoiled_dev_password@localhost:5433/spoiled"
+    redis_url: str = "redis://localhost:6380/0"
 
     embedding_provider: Literal["mock", "local", "openai", "gemini"] = "mock"
     embedding_dimension: int = 384
