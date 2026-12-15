@@ -1,0 +1,98 @@
+[
+  {
+    "slug": "study-in-scarlet",
+    "snapshots": [
+      {
+        "unit_order": 1,
+        "unit_label": "Ch. 1",
+        "entities": [
+          {"name": "John Watson", "entity_type": "character", "description": "Army surgeon invalided home from Afghanistan."},
+          {"name": "Sherlock Holmes", "entity_type": "character", "description": "Eccentric chemist and consulting detective at 221B Baker Street."},
+          {"name": "221B Baker Street", "entity_type": "location", "description": "Shared London lodgings of Holmes and Watson."}
+        ],
+        "relations": [
+          {"source_name": "John Watson", "target_name": "Sherlock Holmes", "relation_type": "flatmate_of", "summary": "Introduced by Stamford and agreed to share Baker Street rooms."},
+          {"source_name": "Sherlock Holmes", "target_name": "221B Baker Street", "relation_type": "resides_at", "summary": "Lives and conducts chemical experiments at Baker Street."}
+        ]
+      },
+      {
+        "unit_order": 3,
+        "unit_label": "Ch. 3",
+        "entities": [
+          {"name": "Enoch Drebber", "entity_type": "character", "description": "American found dead at 3 Lauriston Gardens with no visible wounds."},
+          {"name": "Inspector Lestrade", "entity_type": "character", "description": "Scotland Yard detective working the Brixton murder."},
+          {"name": "Wedding Ring", "entity_type": "artifact", "description": "Plain gold ring discovered beneath Drebber's body."}
+        ],
+        "relations": [
+          {"source_name": "Sherlock Holmes", "target_name": "Enoch Drebber", "relation_type": "investigates_murder_of", "summary": "Examines Drebber's body and identifies RACHE as German for revenge."},
+          {"source_name": "Inspector Lestrade", "target_name": "Enoch Drebber", "relation_type": "misinterprets_clue_for", "summary": "Assumes RACHE on the wall was unfinished spelling of Rachel.", "valid_until_unit_order": 5}
+        ]
+      },
+      {
+        "unit_order": 5,
+        "unit_label": "Ch. 5",
+        "entities": [
+          {"name": "Jefferson Hope", "entity_type": "character", "description": "London cabman who orchestrated the Brixton revenge killings."},
+          {"name": "Lucy Ferrier", "entity_type": "character", "description": "Woman whose tragic death twenty years earlier in Utah drove the killings."}
+        ],
+        "relations": [
+          {"source_name": "Jefferson Hope", "target_name": "Enoch Drebber", "relation_type": "poisoned", "summary": "Forced Drebber to choose between two pills to avenge Lucy Ferrier."},
+          {"source_name": "Jefferson Hope", "target_name": "Lucy Ferrier", "relation_type": "avenged", "summary": "Pursued Drebber and Stangerson for twenty years over Lucy's death."},
+          {"source_name": "Sherlock Holmes", "target_name": "Jefferson Hope", "relation_type": "captured", "summary": "Lured cabman Jefferson Hope to 221B Baker Street and handcuffed him."}
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "clockwork-paradox",
+    "snapshots": [
+      {
+        "unit_order": 10001,
+        "unit_label": "S01E01",
+        "entities": [
+          {"name": "Elena Vance", "entity_type": "character", "description": "Signal Bay investigator noticing every mechanical clock stopped at 04:17."},
+          {"name": "Dr. Aris Thorne", "entity_type": "character", "description": "Research lead warning locals away from the sealed lighthouse tunnel."},
+          {"name": "Julian", "entity_type": "character", "description": "Quiet Signal Bay watchmaker holding a cracked brass regulator."},
+          {"name": "Brass Regulator", "entity_type": "artifact", "description": "Cracked mechanical regulator bearing strange inner markings."}
+        ],
+        "relations": [
+          {"source_name": "Dr. Aris Thorne", "target_name": "Elena Vance", "relation_type": "warns", "summary": "Urges Elena to stay clear of the sealed lighthouse tunnel."},
+          {"source_name": "Julian", "target_name": "Elena Vance", "relation_type": "gives_artifact_to", "summary": "Hands Elena the cracked brass regulator at his repair shop."}
+        ]
+      },
+      {
+        "unit_order": 10002,
+        "unit_label": "S01E02",
+        "entities": [
+          {"name": "Detective Maya Lin", "entity_type": "character", "description": "Detective inspecting corrupted lighthouse CCTV footage."}
+        ],
+        "relations": [
+          {"source_name": "Detective Maya Lin", "target_name": "Elena Vance", "relation_type": "shares_footage_with", "summary": "Recovers CCTV showing a hooded figure entering twelve minutes early."},
+          {"source_name": "Julian", "target_name": "Brass Regulator", "relation_type": "claims_commissioned_by", "summary": "Claims Elena's missing father originally commissioned the regulator.", "valid_until_unit_order": 20001}
+        ]
+      },
+      {
+        "unit_order": 10003,
+        "unit_label": "S01E03",
+        "entities": [
+          {"name": "Signal Bay", "entity_type": "location", "description": "Coastal town tied to a hushed 1994 Lighthouse Foundation test."}
+        ],
+        "relations": [
+          {"source_name": "Dr. Aris Thorne", "target_name": "Signal Bay", "relation_type": "claims_protecting", "summary": "Insists tunnel doors were welded shut solely to protect Signal Bay from radiation.", "valid_until_unit_order": 20001}
+        ]
+      },
+      {
+        "unit_order": 20001,
+        "unit_label": "S02E01",
+        "entities": [
+          {"name": "Mateo", "entity_type": "character", "description": "Elena's older brother presumed lost during the 1994 geomagnetic incident."},
+          {"name": "Containment Core", "entity_type": "artifact", "description": "Lighthouse Foundation core deliberately sabotaged in 1994."}
+        ],
+        "relations": [
+          {"source_name": "Julian", "target_name": "Mateo", "relation_type": "secretly_is", "summary": "Birth certificate hidden in the regulator proves watchmaker Julian is Mateo."},
+          {"source_name": "Dr. Aris Thorne", "target_name": "Containment Core", "relation_type": "sabotaged", "summary": "Maintenance logs reveal Aris intentionally sabotaged the core to erase his trail."}
+        ]
+      }
+    ]
+  }
+]
