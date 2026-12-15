@@ -136,3 +136,59 @@ class RetrievedChunk:
     dense_rank: int | None = None
     sparse_rank: int | None = None
     score: float = 0.0
+
+
+@dataclass(frozen=True, slots=True)
+class ParsedSegment:
+    """A normalized narrative block produced by an IngestionSourceAdapter."""
+
+    text: str
+    source_type: str
+    scene_ref: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IngestionJob:
+    """Unit-level content ingestion request processed synchronously or via queue."""
+
+    title_slug: str
+    title_name: str
+    media_type: MediaType
+    unit_order: int
+    unit_label: str
+    raw_content: str
+    source_type: str = "markdown"
+    unit_name: str = ""
+    title_description: str = ""
+    season_number: int | None = None
+    episode_number: int | None = None
+    chapter_number: int | None = None
+    job_id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        if self.unit_order < 1:
+            raise InvalidProgressError("IngestionJob unit_order must be >= 1")
+        if not self.title_slug.strip():
+            raise InvalidProgressError("IngestionJob title_slug must not be empty")
+
+
+@dataclass(frozen=True, slots=True)
+class QueuedIngestionMessage:
+    """A stream message containing a serialized or decoded IngestionJob."""
+
+    message_id: str
+    raw_payload: str
+    job: IngestionJob | None = None
+    decode_error: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class IngestionResult:
+    """Summary returned after ingesting and deduplicating a unit's chunks."""
+
+    title_id: UUID
+    unit_id: UUID
+    unit_label: str
+    total_chunks: int
+    embedded_chunks: int
+    skipped_duplicates: int

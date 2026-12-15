@@ -5,7 +5,15 @@ from dataclasses import dataclass
 from typing import Protocol
 from uuid import UUID
 
-from app.domain.models import MediaTitle, MediaUnit, RetrievedChunk, StoryChunk
+from app.domain.models import (
+    IngestionJob,
+    MediaTitle,
+    MediaUnit,
+    ParsedSegment,
+    QueuedIngestionMessage,
+    RetrievedChunk,
+    StoryChunk,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,4 +143,42 @@ class CacheStore(Protocol):
 
     async def set(self, key: str, value: str, ttl_seconds: int) -> None:
         """Store a value with a time-to-live in seconds."""
+        ...
+
+
+class IngestionSourceAdapter(Protocol):
+    """Port for parsing raw source text (.srt, markdown, json) into segments."""
+
+    source_type: str
+
+    def parse(self, raw_content: str) -> list[ParsedSegment]:
+        """Parse raw text into ordered narrative segments."""
+        ...
+
+
+class IngestionQueue(Protocol):
+    """Port for durable async ingestion job queueing with idempotency and DLQ."""
+
+    async def enqueue(self, job: IngestionJob) -> str:
+        """Enqueue an ingestion job and return the broker message ID."""
+        ...
+
+    async def read_batch(
+        self,
+        count: int = 10,
+        block_ms: int = 500,
+    ) -> list[QueuedIngestionMessage]:
+        """Read pending or new messages for the worker consumer group."""
+        ...
+
+    async def ack(self, message_id: str) -> None:
+        """Acknowledge successful or dead-lettered processing of a message."""
+        ...
+
+    async def send_to_dlq(self, message_id: str, payload: str, error: str) -> str:
+        """Push an unrecoverable message onto the dead-letter stream."""
+        ...
+
+    async def mark_processed_if_new(self, job_id: UUID, ttl_seconds: int = 86_400) -> bool:
+        """Atomically record job_id as processed; return False if already processed."""
         ...
