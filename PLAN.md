@@ -110,12 +110,12 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 3 — Hybrid Spoiler-Safe RAG & Streaming Q&A
 **Objective:** Deliver fast, grounded, spoiler-free answers with exact episode/chapter citations and explicit abstention.
-- [ ] Dense vector search (`pgvector` cosine) + sparse keyword search (`tsvector` `websearch_to_tsquery`) with mandatory `WHERE unit_order <= :cursor`
-- [ ] **Reciprocal Rank Fusion (RRF)** rank combiner in pure domain/service code + unit tests
-- [ ] `RerankerProvider` port (`PassThroughReranker` + optional `CrossEncoderReranker`)
-- [ ] `LLMProvider` adapters (`MockLLM`, OpenAI-compatible/Gemini/Ollama) with structured citation prompt + abstention rule when top score < threshold
-- [ ] SSE streaming `/api/v1/titles/{id}/ask` endpoint (streams answer tokens + final verified citation cards)
-- [ ] Redis query/semantic cache keyed by `(title_id, unit_order, normalized_query_hash)`
+- [x] Dense vector search (`pgvector` cosine) + sparse keyword search (`tsvector` `websearch_to_tsquery`) with mandatory `WHERE unit_order <= :cursor`
+- [x] **Reciprocal Rank Fusion (RRF)** rank combiner in pure domain/service code + unit tests
+- [x] `RerankerProvider` port (`PassThroughReranker` + optional `CrossEncoderReranker`)
+- [x] `LLMProvider` adapters (`MockLLM`, OpenAI-compatible/Gemini/Ollama) with structured citation prompt + abstention rule when top score < threshold
+- [x] SSE streaming `/api/v1/titles/{slug}/ask` endpoint (streams answer tokens + final verified citation cards)
+- [x] Redis query/semantic cache keyed by `(title_id, unit_order, normalized_query_hash)`
 
 ### Phase 4 — Progress-Gated Character & Relationship Graph
 **Objective:** Give users a spoiler-safe visual map of *"Who is this character and who do they trust/hate right now?"*
