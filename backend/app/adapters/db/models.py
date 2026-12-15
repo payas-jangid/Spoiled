@@ -102,3 +102,65 @@ class StoryChunkORM(Base):
         Computed("to_tsvector('english', coalesce(content, ''))", persisted=True),
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class StoryEntityORM(Base):
+    """Character, faction, location, or artifact pinned to its introduction unit."""
+
+    __tablename__ = "story_entities"
+    __table_args__ = (
+        UniqueConstraint("title_id", "normalized_name", name="uq_story_entities_title_name"),
+        Index("ix_story_entities_title_intro", "title_id", "introduced_at_unit_order"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    canonical_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    normalized_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    introduced_at_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    introduced_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
+
+
+class EntityRelationORM(Base):
+    """Directed relationship edge gated by revealed_at and optional valid_until bounds."""
+
+    __tablename__ = "entity_relations"
+    __table_args__ = (
+        UniqueConstraint(
+            "title_id",
+            "source_entity_id",
+            "target_entity_id",
+            "relation_type",
+            "revealed_at_unit_order",
+            name="uq_entity_relations_fact",
+        ),
+        Index("ix_entity_relations_title_revealed", "title_id", "revealed_at_unit_order"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    source_entity_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("story_entities.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    target_entity_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("story_entities.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    relation_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    summary: Mapped[str] = mapped_column(Text, nullable=False)
+    revealed_at_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    revealed_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    valid_until_unit_order: Mapped[int | None] = mapped_column(Integer, nullable=True)

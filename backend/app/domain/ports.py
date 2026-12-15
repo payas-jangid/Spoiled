@@ -6,6 +6,8 @@ from typing import Protocol
 from uuid import UUID
 
 from app.domain.models import (
+    EntityRelation,
+    ExtractedGraphPayload,
     IngestionJob,
     MediaTitle,
     MediaUnit,
@@ -13,6 +15,7 @@ from app.domain.models import (
     QueuedIngestionMessage,
     RetrievedChunk,
     StoryChunk,
+    StoryEntity,
 )
 
 
@@ -181,4 +184,37 @@ class IngestionQueue(Protocol):
 
     async def mark_processed_if_new(self, job_id: UUID, ttl_seconds: int = 86_400) -> bool:
         """Atomically record job_id as processed; return False if already processed."""
+        ...
+
+
+class GraphRepository(Protocol):
+    """Persistence and spoiler-gated query port for story entities and relations."""
+
+    async def upsert_entities(self, entities: Sequence[StoryEntity]) -> list[StoryEntity]:
+        """Upsert entities per (title_id, normalized_name), keeping earliest introduction."""
+        ...
+
+    async def upsert_relations(self, relations: Sequence[EntityRelation]) -> int:
+        """Upsert directed entity relationships idempotently."""
+        ...
+
+    async def get_visible_graph(
+        self,
+        title_id: UUID,
+        max_unit_order: int,
+    ) -> tuple[list[StoryEntity], list[EntityRelation]]:
+        """Return entities and relations visible strictly at or before max_unit_order."""
+        ...
+
+
+class GraphExtractor(Protocol):
+    """Port for extracting structured entities and relations from unit text."""
+
+    async def extract(
+        self,
+        title_name: str,
+        unit_label: str,
+        raw_content: str,
+    ) -> ExtractedGraphPayload:
+        """Extract validated entities and relationships from story text."""
         ...

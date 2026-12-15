@@ -226,3 +226,111 @@ class AnswerStreamEvent:
     event_type: str
     token: str | None = None
     response: AnswerResponse | None = None
+
+
+def normalize_entity_name(name: str) -> str:
+    """Normalize an entity name for case-insensitive graph node deduplication."""
+    return " ".join(name.lower().split())
+
+
+@dataclass(frozen=True, slots=True)
+class StoryEntity:
+    """Character, faction, location, or artifact pinned to its introduction unit."""
+
+    title_id: UUID
+    canonical_name: str
+    entity_type: str
+    introduced_at_unit_order: int
+    introduced_unit_label: str
+    description: str = ""
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        if self.introduced_at_unit_order < 1:
+            raise InvalidProgressError("introduced_at_unit_order must be >= 1")
+        if not self.canonical_name.strip():
+            raise InvalidProgressError("canonical_name must not be empty")
+
+
+@dataclass(frozen=True, slots=True)
+class EntityRelation:
+    """Directed story relationship visible from revealed_at until valid_until."""
+
+    title_id: UUID
+    source_entity_id: UUID
+    target_entity_id: UUID
+    relation_type: str
+    summary: str
+    revealed_at_unit_order: int
+    revealed_unit_label: str
+    valid_until_unit_order: int | None = None
+    id: UUID = field(default_factory=uuid4)
+
+    def __post_init__(self) -> None:
+        if self.revealed_at_unit_order < 1:
+            raise InvalidProgressError("revealed_at_unit_order must be >= 1")
+        if (
+            self.valid_until_unit_order is not None
+            and self.valid_until_unit_order <= self.revealed_at_unit_order
+        ):
+            raise InvalidProgressError(
+                "valid_until_unit_order must be greater than revealed_at_unit_order"
+            )
+
+    def is_visible_at(self, cursor_unit_order: int) -> bool:
+        """Return True iff fact is revealed and not superseded at cursor_unit_order."""
+        if self.revealed_at_unit_order > cursor_unit_order:
+            return False
+        if self.valid_until_unit_order is not None:
+            return cursor_unit_order < self.valid_until_unit_order
+        return True
+
+
+@dataclass(frozen=True, slots=True)
+class StoryGraph:
+    """Progress-sliced character and relationship snapshot."""
+
+    title_slug: str
+    cursor_label: str
+    cursor_unit_order: int
+    entities: tuple[StoryEntity, ...] = ()
+    relations: tuple[EntityRelation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractedEntity:
+    """Entity candidate extracted from a single episode or chapter."""
+
+    name: str
+    entity_type: str = "character"
+    description: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractedRelation:
+    """Relationship candidate extracted from a single episode or chapter."""
+
+    source_name: str
+    target_name: str
+    relation_type: str
+    summary: str
+    valid_until_unit_order: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractedGraphPayload:
+    """Validated graph extraction payload returned by GraphExtractor."""
+
+    entities: tuple[ExtractedEntity, ...] = ()
+    relations: tuple[ExtractedRelation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class GraphIngestResult:
+    """Summary after upserting extracted graph nodes and edges."""
+
+    title_id: UUID
+    unit_order: int
+    unit_label: str
+    entities_upserted: int
+    relations_upserted: int

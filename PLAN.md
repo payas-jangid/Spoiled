@@ -119,10 +119,10 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 4 — Progress-Gated Character & Relationship Graph
 **Objective:** Give users a spoiler-safe visual map of *"Who is this character and who do they trust/hate right now?"*
-- [ ] Domain models & migrations for `story_entities` and `entity_relations` (each fact pinned to `revealed_at_unit_order` and optional `valid_until_unit_order`)
-- [ ] Fact/relationship extraction pipeline (`LLMProvider` structured JSON output validated by Pydantic)
-- [ ] Graph query service returning only nodes & edges revealed `<= user_cursor`
-- [ ] API endpoints (`GET /titles/{id}/graph?unit_order=...`) + unit/integration tests proving late-season twists never leak early
+- [x] Domain models & migrations for `story_entities` and `entity_relations` (each fact pinned to `revealed_at_unit_order` and optional `valid_until_unit_order`)
+- [x] Fact/relationship extraction pipeline (`LLMProvider` structured JSON output validated by Pydantic)
+- [x] Graph query service returning only nodes & edges revealed `<= user_cursor`
+- [x] API endpoints (`GET /titles/{slug}/graph?unit_order=...`) + unit/integration tests proving late-season twists never leak early
 
 ### Phase 5 — Real-Time Spoiler-Safe Watch-Club Rooms
 **Objective:** Enable live group watch/reading discussions where people at different episodes never spoil each other.

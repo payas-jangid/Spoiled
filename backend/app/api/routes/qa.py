@@ -7,9 +7,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from app.api.routes.cursor import resolve_progress_cursor
 from app.container import get_answer_service, get_title_repository
-from app.domain.errors import InvalidProgressError, NotFoundError
-from app.domain.models import AnswerResponse, ProgressCursor
+from app.domain.errors import NotFoundError
+from app.domain.models import AnswerResponse
 from app.domain.ports import TitleRepository
 from app.services.qa import AnswerService
 
@@ -75,31 +76,6 @@ def _format_sse(event_name: str, data: dict) -> str:
     return f"event: {event_name}\ndata: {json.dumps(data, separators=(',', ':'))}\n\n"
 
 
-async def _resolve_cursor(
-    slug: str,
-    unit_order: int,
-    unit_label: str | None,
-    title_repo: TitleRepository,
-) -> ProgressCursor:
-    title = await title_repo.get_title_by_slug(slug)
-    if title is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Title '{slug}' not found",
-        )
-
-    resolved_label = unit_label
-    if not resolved_label:
-        units = await title_repo.list_units(title.id)
-        matching = next((u for u in units if u.unit_order == unit_order), None)
-        resolved_label = matching.label if matching is not None else f"Unit {unit_order}"
-
-    try:
-        return ProgressCursor(unit_order=unit_order, label=resolved_label)
-    except InvalidProgressError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
-
-
 @router.post(
     "/{slug}/ask",
     response_model=AskResponseDTO,
@@ -111,7 +87,7 @@ async def ask_question(
     answer_service: AnswerService = Depends(get_answer_service),
 ) -> StreamingResponse | AskResponseDTO:
     """Answer a question strictly within the user's progress cursor (SSE or JSON)."""
-    cursor = await _resolve_cursor(slug, body.unit_order, body.unit_label, title_repo)
+    cursor = await resolve_progress_cursor(slug, body.unit_order, body.unit_label, title_repo)
 
     if not body.stream:
         try:

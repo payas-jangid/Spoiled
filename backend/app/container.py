@@ -9,23 +9,28 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.cache.probes import RedisProbe
 from app.adapters.cache.redis_cache import RedisCacheStore
 from app.adapters.cache.streams import RedisIngestionQueue
+from app.adapters.db.graph_repository import PostgresGraphRepository
 from app.adapters.db.probes import PostgresProbe
 from app.adapters.db.repositories import PostgresChunkRepository, PostgresTitleRepository
 from app.adapters.db.session import build_engine, build_session_factory
 from app.adapters.embeddings.factory import build_embedding_provider
 from app.adapters.ingest.registry import default_source_adapters
 from app.adapters.llm.factory import build_llm_provider
+from app.adapters.llm.graph_extractor import LLMGraphExtractor
 from app.adapters.rerankers.factory import build_reranker_provider
 from app.config import Settings, get_settings
 from app.domain.ports import (
     CacheStore,
     ChunkRepository,
     EmbeddingProvider,
+    GraphExtractor,
+    GraphRepository,
     IngestionQueue,
     LLMProvider,
     RerankerProvider,
     TitleRepository,
 )
+from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
 from app.services.qa import AnswerService
@@ -187,4 +192,29 @@ def get_answer_service(
         llm=llm,
         cache=cache,
         cache_ttl_seconds=settings.qa_cache_ttl_seconds,
+    )
+
+
+def get_graph_repository(
+    session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
+) -> GraphRepository:
+    """Provide the PostgreSQL GraphRepository adapter."""
+    return PostgresGraphRepository(session_factory)
+
+
+def get_graph_extractor(llm: LLMProvider = Depends(get_llm_provider)) -> GraphExtractor:
+    """Provide the Pydantic-validated LLMGraphExtractor."""
+    return LLMGraphExtractor(llm=llm)
+
+
+def get_graph_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    graph_repo: GraphRepository = Depends(get_graph_repository),
+    extractor: GraphExtractor = Depends(get_graph_extractor),
+) -> GraphService:
+    """Assemble the progress-gated GraphService."""
+    return GraphService(
+        title_repo=title_repo,
+        graph_repo=graph_repo,
+        extractor=extractor,
     )
