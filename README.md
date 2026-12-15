@@ -71,4 +71,4 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 
 ## Project Status
 
-**Phase 1 (Domain Core & Progress-Gated Postgres Layer)** complete — `ProgressCursor` invariants, `pgvector` HNSW + `tsvector` GIN Alembic migrations, and spoiler-gated repositories are verified with unit and Docker integration tests. Next up: **Phase 2 (Pluggable Ingestion Pipeline & Async Worker)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phase 2 (Pluggable Ingestion Pipeline & Async Worker)** complete — `.srt`/Markdown parsers, scene-preserving chunking, `SHA-256` deduplication, pluggable embedders, Redis Streams DLQ worker, catalog/ingest endpoints, and seeded demo stories are tested and running. Next up: **Phase 3 (Hybrid Spoiler-Safe RAG & Streaming Q&A)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.

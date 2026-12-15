@@ -1,0 +1,94 @@
+[
+  {
+    "slug": "study-in-scarlet",
+    "name": "A Study in Scarlet",
+    "media_type": "book",
+    "description": "Arthur Conan Doyle's first Sherlock Holmes mystery, spanning Baker Street to the Brixton murder.",
+    "units": [
+      {
+        "unit_order": 1,
+        "unit_label": "Ch. 1",
+        "unit_name": "Mr. Sherlock Holmes",
+        "chapter_number": 1,
+        "source_type": "chapter",
+        "raw_content": "# Chapter 1: Mr. Sherlock Holmes\nIn 1881 Dr. John Watson returns to London after recovering from a shoulder wound in the Afghan campaign. Running low on funds, Watson encounters old acquaintance young Stamford at the Criterion Bar.\n\n## Meeting at the Chemical Laboratory\nStamford introduces Watson to Sherlock Holmes at St. Bartholomew's Hospital. Holmes is ecstatic after discovering an infallible hemoglobin reagent and agrees to share rooms with Watson at 221B Baker Street."
+      },
+      {
+        "unit_order": 2,
+        "unit_label": "Ch. 2",
+        "unit_name": "The Science of Deduction",
+        "chapter_number": 2,
+        "source_type": "chapter",
+        "raw_content": "# Chapter 2: The Science of Deduction\nLiving at 221B Baker Street, Watson notices Holmes alternates between intense focus and quiet violin playing. Holmes knows little astronomy or literature, yet possesses encyclopedic command of chemistry, sensational crime records, and British law.\n\n## The Telegram\nInspector Tobias Gregson sends a request from Scotland Yard asking Holmes to inspect a mysterious death in an empty house off the Brixton Road."
+      },
+      {
+        "unit_order": 3,
+        "unit_label": "Ch. 3",
+        "unit_name": "The Lauriston Gardens Mystery",
+        "chapter_number": 3,
+        "source_type": "chapter",
+        "raw_content": "# Chapter 3: The Lauriston Gardens Mystery\nAt 3 Lauriston Gardens, Holmes and Watson join Inspectors Gregson and Lestrade beside the body of American Enoch J. Drebber. Despite blood smeared across the floorboards, Drebber shows no visible wounds.\n\n## Clues on the Wall\nWhen the body is lifted, a plain gold woman's wedding ring rolls onto the floor. High on the plaster wall, the word RACHE is scrawled in blood, which Lestrade assumes means Rachel, though Holmes identifies it as German for revenge."
+      },
+      {
+        "unit_order": 4,
+        "unit_label": "Ch. 4",
+        "unit_name": "What John Rance Told Us",
+        "chapter_number": 4,
+        "source_type": "chapter",
+        "raw_content": "# Chapter 4: What John Rance Told Us\nConstable John Rance testifies that he saw a tall, flushed man staggering outside Lauriston Gardens around two in the morning and let him wander off thinking he was merely drunk. Holmes realizes the drunken act was a disguise to retrieve the lost wedding ring.\n\n## Carriage Tracks and Ash\nHolmes deduces the killer arrived in a four-wheeled cab with an uneven horse shoe and smoked Trichinopoly cigars."
+      },
+      {
+        "unit_order": 5,
+        "unit_label": "Ch. 5",
+        "unit_name": "The Trap and Confession",
+        "chapter_number": 5,
+        "source_type": "chapter",
+        "raw_content": "# Chapter 5: The Trap and Confession\nUsing the Baker Street Irregulars to trace London cabmen, Holmes summons cab driver Jefferson Hope upstairs under the pretense of needing luggage carried and snaps handcuffs onto his wrists.\n\n## Jefferson Hope's Confession\nHope confesses he poisoned Enoch Drebber and stabbed Joseph Stangerson to avenge the death of Lucy Ferrier in Utah twenty years earlier. He offered Drebber a choice between two pills—one harmless, one poison—leaving fate to decide."
+      }
+    ]
+  },
+  {
+    "slug": "clockwork-paradox",
+    "name": "The Clockwork Paradox",
+    "media_type": "tv_show",
+    "description": "An original coastal sci-fi mystery about frozen time loops, missing researchers, and buried 1994 archives.",
+    "units": [
+      {
+        "unit_order": 10001,
+        "unit_label": "S01E01",
+        "unit_name": "Frozen Meridian",
+        "season_number": 1,
+        "episode_number": 1,
+        "source_type": "srt",
+        "raw_content": "1\n00:01:05,000 --> 00:01:08,500\nElena Vance checks the harbor barometer—every mechanical clock in Signal Bay stopped at 04:17.\n\n2\n00:01:09,000 --> 00:01:13,000\nDr. Aris Thorne warns Elena to stay clear of the sealed lighthouse tunnel.\n\n3\n00:04:20,000 --> 00:04:25,000\nInside the old repair shop, watchmaker Julian hands Elena a cracked brass regulator with strange markings."
+      },
+      {
+        "unit_order": 10002,
+        "unit_label": "S01E02",
+        "unit_name": "Twelve Minutes Early",
+        "season_number": 1,
+        "episode_number": 2,
+        "source_type": "markdown",
+        "raw_content": "# Security Footage\nDetective Maya Lin recovers corrupted lighthouse CCTV showing a hooded figure entering the lower door twelve minutes before power failed.\n\n## Julian's Workshop\nJulian tells Elena that her missing father commissioned the brass regulator before vanishing during a coastal storm."
+      },
+      {
+        "unit_order": 10003,
+        "unit_label": "S01E03",
+        "unit_name": "The 1994 Ledger",
+        "season_number": 1,
+        "episode_number": 3,
+        "source_type": "markdown",
+        "raw_content": "# Microfilm Archive\nElena uncovers a 1994 municipal ledger linking the Lighthouse Foundation to a hushed geomagnetic test.\n\n## Confrontation at the Pier\nDr. Aris Thorne insists the tunnel doors were welded shut to protect Signal Bay from radiation, not to hide anyone."
+      },
+      {
+        "unit_order": 20001,
+        "unit_label": "S02E01",
+        "unit_name": "The Other Regulator",
+        "season_number": 2,
+        "episode_number": 1,
+        "source_type": "markdown",
+        "raw_content": "# Cipher Inside the Brass Regulator\nElena opens the inner escapement of the brass regulator and uncovers a birth certificate proving watchmaker Julian is actually her older brother Mateo, presumed lost in the 1994 incident.\n\n## Aris Thorne's Sabotage\nDecoded maintenance logs reveal Dr. Aris Thorne deliberately sabotaged the containment core in 1994 to erase evidence of his unauthorized experiment."
+      }
+    ]
+  }
+]

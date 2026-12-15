@@ -19,3 +19,8 @@ class SpoilerBoundaryError(SpoiledError):
 
 class ExternalDependencyError(SpoiledError):
     """Raised when an upstream infrastructure or AI provider fails."""
+
+
+class UnsupportedSourceError(SpoiledError):
+    """Raised when an ingestion job specifies an unsupported source format."""
+

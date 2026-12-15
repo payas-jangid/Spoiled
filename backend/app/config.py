@@ -25,6 +25,10 @@ class Settings(BaseSettings):
 
     embedding_provider: Literal["mock", "local", "openai", "gemini"] = "mock"
     embedding_dimension: int = 384
+    embedding_model: str = "text-embedding-3-small"
+    embedding_api_url: str = "https://api.openai.com/v1/embeddings"
+    embedding_api_key: str | None = None
+    local_embedding_model: str = "BAAI/bge-small-en-v1.5"
     llm_provider: Literal["mock", "openai", "gemini", "anthropic"] = "mock"
     reranker_provider: Literal["noop", "cross_encoder"] = "noop"
 

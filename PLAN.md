@@ -101,12 +101,12 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 2 — Pluggable Ingestion Pipeline & Async Worker
 **Objective:** Ingest real story content (episode recaps, `.srt` subtitles, book chapter notes) safely, incrementally, and asynchronously.
-- [ ] `IngestionSourceAdapter` protocol + parsers (`.srt` timestamped subtitle parser + Markdown chapter/episode parser)
-- [ ] Structure-aware chunker (scene/section boundaries + configurable overlap + metadata preservation)
-- [ ] `SHA-256` content-hash deduplication (skip unchanged chunks on re-ingest)
-- [ ] `EmbeddingProvider` adapters (`MockHashEmbedder` for tests + `LocalSentenceTransformerEmbedder` / API adapter)
-- [ ] Async Redis Streams worker (`ingestion_jobs` stream + consumer group + DLQ + idempotent job tracking)
-- [ ] Public-domain/open demo seed dataset (e.g., *Sherlock Holmes* chapters + sample synthetic multi-episode series) + seed script
+- [x] `IngestionSourceAdapter` protocol + parsers (`.srt` timestamped subtitle parser + Markdown chapter/episode parser)
+- [x] Structure-aware chunker (scene/section boundaries + configurable overlap + metadata preservation)
+- [x] `SHA-256` content-hash deduplication (skip unchanged chunks on re-ingest)
+- [x] `EmbeddingProvider` adapters (`MockHashEmbedder` for tests + `LocalSentenceTransformerEmbedder` / API adapter)
+- [x] Async Redis Streams worker (`ingestion_jobs` stream + consumer group + DLQ + idempotent job tracking)
+- [x] Public-domain/open demo seed dataset (e.g., *Sherlock Holmes* chapters + sample synthetic multi-episode series) + seed script
 
 ### Phase 3 — Hybrid Spoiler-Safe RAG & Streaming Q&A
 **Objective:** Deliver fast, grounded, spoiler-free answers with exact episode/chapter citations and explicit abstention.
