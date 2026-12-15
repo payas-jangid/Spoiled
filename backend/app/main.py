@@ -1,9 +1,34 @@
-"""FastAPI application entrypoint."""
+"""FastAPI application entrypoint and resource lifespan management."""
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+import redis.asyncio as redis
 from fastapi import FastAPI
 
+from app.adapters.db.session import build_engine, build_session_factory
 from app.api.routes.health import router as health_router
+from app.api.routes.titles import router as titles_router
 from app.config import get_settings
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Initialize shared PostgreSQL and Redis pools and dispose them cleanly."""
+    settings = get_settings()
+    engine = build_engine(settings.database_url)
+    app.state.db_engine = engine
+    app.state.session_factory = build_session_factory(engine)
+    app.state.redis_client = redis.from_url(settings.redis_url)
+    try:
+        yield
+    finally:
+        redis_client = getattr(app.state, "redis_client", None)
+        if redis_client is not None:
+            await redis_client.aclose()
+        db_engine = getattr(app.state, "db_engine", None)
+        if db_engine is not None:
+            await db_engine.dispose()
 
 
 def create_app() -> FastAPI:
@@ -13,8 +38,10 @@ def create_app() -> FastAPI:
         title=settings.app_name,
         debug=settings.app_debug,
         version="0.1.0",
+        lifespan=lifespan,
     )
     app.include_router(health_router)
+    app.include_router(titles_router, prefix=settings.api_v1_prefix)
     return app
 
 
