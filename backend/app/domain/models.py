@@ -192,3 +192,37 @@ class IngestionResult:
     total_chunks: int
     embedded_chunks: int
     skipped_duplicates: int
+
+
+@dataclass(frozen=True, slots=True)
+class Citation:
+    """Grounded citation linking a claim back to a specific unit and scene."""
+
+    chunk_id: UUID
+    unit_order: int
+    unit_label: str
+    excerpt: str
+    score: float
+    scene_ref: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerResponse:
+    """Complete spoiler-safe Q&A answer with verified citations."""
+
+    title_slug: str
+    cursor_label: str
+    cursor_unit_order: int
+    answer: str
+    abstained: bool
+    cached: bool
+    citations: tuple[Citation, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class AnswerStreamEvent:
+    """Server-sent streaming event emitted during Q&A generation."""
+
+    event_type: str
+    token: str | None = None
+    response: AnswerResponse | None = None

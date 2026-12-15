@@ -1,6 +1,9 @@
 """Pure domain models, invariants, and port interfaces."""
 
 from app.domain.models import (
+    AnswerResponse,
+    AnswerStreamEvent,
+    Citation,
     IngestionJob,
     IngestionResult,
     MediaTitle,
@@ -15,6 +18,9 @@ from app.domain.models import (
 )
 
 __all__ = [
+    "AnswerResponse",
+    "AnswerStreamEvent",
+    "Citation",
     "IngestionJob",
     "IngestionResult",
     "MediaTitle",
