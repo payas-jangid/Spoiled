@@ -164,3 +164,76 @@ class EntityRelationORM(Base):
     revealed_at_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
     revealed_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
     valid_until_unit_order: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class WatchRoomORM(Base):
+    """Persistent spoiler-safe watch-club discussion room."""
+
+    __tablename__ = "watch_rooms"
+    __table_args__ = (
+        UniqueConstraint("title_id", "slug", name="uq_watch_rooms_title_slug"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    slug: Mapped[str] = mapped_column(String(128), nullable=False)
+    name: Mapped[str] = mapped_column(String(256), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class WatchMessageORM(Base):
+    """Persistent watch-club message tagged with the poster's spoiler_unit_order."""
+
+    __tablename__ = "watch_messages"
+    __table_args__ = (Index("ix_watch_messages_room_created", "room_id", "created_at"),)
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    room_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("watch_rooms.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    author: Mapped[str] = mapped_column(String(128), nullable=False)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    spoiler_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    spoiler_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class SpoilerRevealAuditORM(Base):
+    """Audit log recording explicit viewer spoiler-reveal toggles."""
+
+    __tablename__ = "spoiler_reveal_audit"
+    __table_args__ = (
+        UniqueConstraint(
+            "room_id",
+            "message_id",
+            "viewer_id",
+            name="uq_spoiler_reveal_viewer_msg",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    room_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("watch_rooms.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    message_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("watch_messages.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    viewer_id: Mapped[str] = mapped_column(String(128), nullable=False)
+    viewer_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    message_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    revealed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
