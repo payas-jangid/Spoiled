@@ -71,4 +71,4 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 
 ## Project Status
 
-**Phase 3 (Hybrid Spoiler-Safe RAG & Streaming Q&A)** complete — `pgvector` + `tsvector` Reciprocal Rank Fusion, reranker hooks, grounded SSE streaming with citations, abstention guardrails, and progress-isolated Redis caching are implemented and verified. Next up: **Phase 4 (Progress-Gated Character & Relationship Graph)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phase 4 (Progress-Gated Character & Relationship Graph)** complete — `story_entities` and `entity_relations` Alembic migration (`0002`), Pydantic-validated LLM extraction, `valid_until` expiry + `LEAST` introduction tracking, and `/graph` API endpoints are tested and seeded. Next up: **Phase 5 (Real-Time Spoiler-Safe Watch-Club Rooms)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
