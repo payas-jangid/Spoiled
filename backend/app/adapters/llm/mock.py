@@ -5,7 +5,8 @@ import re
 from collections.abc import AsyncIterator
 
 _EXCERPT_RE = re.compile(
-    r"\[EXCERPT \d+ \| (?P<label>[^\n|\]]+)(?:\s*\|[^\]]*)?\]\n(?P<body>.*?)(?=\n\[EXCERPT |\Z)",
+    r"\[EXCERPT \d+ \| (?P<label>[^\n|\]]+)(?:\s*\|[^\]]*)?\]\n"
+    r"(?P<body>.*?)(?=\n\[EXCERPT |\n\nQuestion:|\Z)",
     re.DOTALL,
 )
 

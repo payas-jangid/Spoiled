@@ -131,6 +131,7 @@ async def test_ask_caches_per_cursor_without_cross_episode_pollution() -> None:
     assert early.abstained is False
     assert early.cached is False
     assert "Mateo" not in early.answer
+    assert "Question:" not in early.answer
     assert [c.unit_label for c in early.citations] == ["S01E01"]
     assert llm.generate_calls == 1
 
