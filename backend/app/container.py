@@ -7,16 +7,29 @@ from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.adapters.cache.probes import RedisProbe
+from app.adapters.cache.redis_cache import RedisCacheStore
 from app.adapters.cache.streams import RedisIngestionQueue
 from app.adapters.db.probes import PostgresProbe
 from app.adapters.db.repositories import PostgresChunkRepository, PostgresTitleRepository
 from app.adapters.db.session import build_engine, build_session_factory
 from app.adapters.embeddings.factory import build_embedding_provider
 from app.adapters.ingest.registry import default_source_adapters
+from app.adapters.llm.factory import build_llm_provider
+from app.adapters.rerankers.factory import build_reranker_provider
 from app.config import Settings, get_settings
-from app.domain.ports import ChunkRepository, EmbeddingProvider, IngestionQueue, TitleRepository
+from app.domain.ports import (
+    CacheStore,
+    ChunkRepository,
+    EmbeddingProvider,
+    IngestionQueue,
+    LLMProvider,
+    RerankerProvider,
+    TitleRepository,
+)
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
+from app.services.qa import AnswerService
+from app.services.retrieval import RetrievalService
 
 
 def get_readiness_service(settings: Settings = Depends(get_settings)) -> ReadinessService:
@@ -100,6 +113,30 @@ def get_embedding_provider(settings: Settings = Depends(get_settings)) -> Embedd
     )
 
 
+@lru_cache(maxsize=1)
+def _cached_reranker_provider(provider_name: str, model_name: str) -> RerankerProvider:
+    settings = Settings(
+        reranker_provider=provider_name,  # type: ignore[arg-type]
+        reranker_model=model_name,
+    )
+    return build_reranker_provider(settings)
+
+
+def get_reranker_provider(settings: Settings = Depends(get_settings)) -> RerankerProvider:
+    """Provide the configured RerankerProvider."""
+    return _cached_reranker_provider(settings.reranker_provider, settings.reranker_model)
+
+
+def get_llm_provider(settings: Settings = Depends(get_settings)) -> LLMProvider:
+    """Provide the configured LLMProvider."""
+    return build_llm_provider(settings)
+
+
+def get_cache_store(redis_client: redis.Redis = Depends(get_redis_client)) -> CacheStore:
+    """Provide the Redis CacheStore adapter."""
+    return RedisCacheStore(client=redis_client)
+
+
 def get_ingestion_service(
     title_repo: TitleRepository = Depends(get_title_repository),
     chunk_repo: ChunkRepository = Depends(get_chunk_repository),
@@ -119,3 +156,35 @@ def get_ingestion_queue(
 ) -> IngestionQueue:
     """Provide the Redis Streams IngestionQueue adapter."""
     return RedisIngestionQueue(client=redis_client)
+
+
+def get_retrieval_service(
+    chunk_repo: ChunkRepository = Depends(get_chunk_repository),
+    embedder: EmbeddingProvider = Depends(get_embedding_provider),
+    reranker: RerankerProvider = Depends(get_reranker_provider),
+    settings: Settings = Depends(get_settings),
+) -> RetrievalService:
+    """Assemble the hybrid RetrievalService."""
+    return RetrievalService(
+        chunk_repo=chunk_repo,
+        embedder=embedder,
+        reranker=reranker,
+        min_dense_similarity=settings.min_dense_similarity,
+    )
+
+
+def get_answer_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    retrieval: RetrievalService = Depends(get_retrieval_service),
+    llm: LLMProvider = Depends(get_llm_provider),
+    cache: CacheStore = Depends(get_cache_store),
+    settings: Settings = Depends(get_settings),
+) -> AnswerService:
+    """Assemble the spoiler-safe AnswerService."""
+    return AnswerService(
+        title_repo=title_repo,
+        retrieval=retrieval,
+        llm=llm,
+        cache=cache,
+        cache_ttl_seconds=settings.qa_cache_ttl_seconds,
+    )
