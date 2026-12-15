@@ -11,6 +11,7 @@ from app.api.routes.graph import router as graph_router
 from app.api.routes.health import router as health_router
 from app.api.routes.qa import router as qa_router
 from app.api.routes.titles import router as titles_router
+from app.api.routes.watch_club import router as watch_club_router
 from app.config import get_settings
 
 
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(titles_router, prefix=settings.api_v1_prefix)
     app.include_router(qa_router, prefix=settings.api_v1_prefix)
     app.include_router(graph_router, prefix=settings.api_v1_prefix)
+    app.include_router(watch_club_router, prefix=settings.api_v1_prefix)
     return app
 
 
