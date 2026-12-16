@@ -6,6 +6,45 @@ import re
 from collections.abc import Sequence
 
 _TOKEN_RE = re.compile(r"[a-z0-9']+")
+_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "at",
+        "be",
+        "by",
+        "did",
+        "do",
+        "does",
+        "for",
+        "from",
+        "how",
+        "in",
+        "into",
+        "is",
+        "it",
+        "of",
+        "on",
+        "or",
+        "that",
+        "the",
+        "their",
+        "this",
+        "to",
+        "was",
+        "were",
+        "what",
+        "when",
+        "where",
+        "which",
+        "who",
+        "whom",
+        "why",
+        "with",
+    }
+)
 
 
 class DeterministicFeatureHashEmbedder:
@@ -15,7 +54,8 @@ class DeterministicFeatureHashEmbedder:
         self.dimension = dimension
 
     def _embed_one(self, text: str) -> list[float]:
-        tokens = _TOKEN_RE.findall(text.lower())
+        raw_tokens = _TOKEN_RE.findall(text.lower())
+        tokens = [tok for tok in raw_tokens if tok not in _STOPWORDS] or raw_tokens
         if not tokens:
             vec = [0.0] * self.dimension
             vec[0] = 1.0
