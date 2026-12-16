@@ -223,9 +223,11 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
           <p className="muted-note">Messages ahead of your cursor blur automatically.</p>
         </div>
 
-        <label className="field-label">
+        <label className="field-label" htmlFor="watch-viewer-name">
           Your Display Name
           <input
+            id="watch-viewer-name"
+            name="viewerName"
             className="input-field"
             value={viewerName}
             onChange={(e) => setViewerName(e.target.value)}
@@ -251,6 +253,9 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
 
         <form onSubmit={(e) => void handleCreateRoom(e)} style={{ display: "flex", gap: 6 }}>
           <input
+            id="watch-new-room"
+            name="newRoomName"
+            aria-label="New room name"
             className="input-field"
             placeholder="New room name..."
             value={newRoomName}
@@ -345,6 +350,8 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
 
         <form className="ask-form" onSubmit={handleSendMessage}>
           <select
+            id="watch-spoiler-tag"
+            name="spoilerUnitOrder"
             aria-label="Message spoiler episode tag"
             className="input-field"
             style={{ flex: "0 0 155px" }}
@@ -359,6 +366,8 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             ))}
           </select>
           <input
+            id="watch-message-body"
+            name="messageBody"
             aria-label="Watch-club message"
             className="input-field"
             placeholder={

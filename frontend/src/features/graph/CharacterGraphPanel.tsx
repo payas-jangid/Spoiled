@@ -208,16 +208,21 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                       strokeWidth={isHighlighted ? 2.4 : 1.5}
                       markerEnd={isHighlighted ? "url(#arrow-active)" : "url(#arrow-default)"}
                     />
-                    <rect
-                      x={mx - 58}
-                      y={my - 10}
-                      width={116}
-                      height={18}
-                      rx={6}
-                      fill="#0b0d12"
-                      stroke={isHighlighted ? "#f59e0b" : "rgba(148, 163, 184, 0.25)"}
-                      strokeWidth={1}
-                    />
+                    {(() => {
+                      const edgeLabelWidth = Math.max(84, edge.relation_type.length * 6.4 + 14);
+                      return (
+                        <rect
+                          x={mx - edgeLabelWidth / 2}
+                          y={my - 10}
+                          width={edgeLabelWidth}
+                          height={18}
+                          rx={6}
+                          fill="#0b0d12"
+                          stroke={isHighlighted ? "#f59e0b" : "rgba(148, 163, 184, 0.25)"}
+                          strokeWidth={1}
+                        />
+                      );
+                    })()}
                     <text
                       x={mx}
                       y={my + 3}
@@ -226,7 +231,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                       fontFamily="JetBrains Mono, monospace"
                       fill={isHighlighted ? "#fcd34d" : "#a1abc0"}
                     >
-                      {edge.relation_type.slice(0, 17)}
+                      {edge.relation_type}
                     </text>
                   </g>
                 );
@@ -235,6 +240,11 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
               {positioned.map(({ entity, x, y }) => {
                 const palette = nodeColors(entity.entity_type);
                 const isSelected = selectedEntityId === entity.id;
+                const initials = entity.canonical_name
+                  .split(/\s+/)
+                  .slice(0, 2)
+                  .map((part) => part[0]?.toUpperCase() ?? "")
+                  .join("");
                 return (
                   <g
                     key={entity.id}
@@ -246,26 +256,41 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                     }}
                   >
                     <circle
-                      r={isSelected ? 34 : 29}
+                      r={isSelected ? 26 : 22}
                       fill={palette.fill}
                       stroke={isSelected ? "#f8fafc" : palette.stroke}
                       strokeWidth={isSelected ? 3 : 2}
                     />
                     <text
-                      y={3}
+                      y={4}
                       textAnchor="middle"
                       fontSize="11"
                       fontWeight="700"
                       fill="#f8fafc"
                     >
-                      {entity.canonical_name.slice(0, 14)}
+                      {initials}
                     </text>
                     <text
-                      y={46}
+                      y={40}
+                      textAnchor="middle"
+                      fontSize="11.5"
+                      fontWeight="700"
+                      fill="#f8fafc"
+                      stroke="#0b0d12"
+                      strokeWidth={4}
+                      paintOrder="stroke"
+                    >
+                      {entity.canonical_name}
+                    </text>
+                    <text
+                      y={55}
                       textAnchor="middle"
                       fontSize="10"
                       fontFamily="JetBrains Mono, monospace"
                       fill="#a1abc0"
+                      stroke="#0b0d12"
+                      strokeWidth={3}
+                      paintOrder="stroke"
                     >
                       {entity.introduced_unit_label}
                     </text>

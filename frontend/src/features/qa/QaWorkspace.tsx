@@ -20,13 +20,13 @@ function getPromptSuggestions(slug: string | undefined): PromptSuggestion[] {
       { label: "Harbor clock time", query: "What time did the harbor clocks stop in Signal Bay?" },
       { label: "Brass regulator", query: "Who handed Elena the cracked brass regulator?" },
       {
-        label: "Future Probe: Saboteur?",
-        query: "Did Dr. Aris Thorne sabotage the containment core in 1994?",
+        label: "Future Probe: Who is Mateo?",
+        query: "Who is Mateo?",
         isSpoilerProbe: true,
       },
       {
-        label: "Future Probe: Julian's secret?",
-        query: "Who is watchmaker Julian really?",
+        label: "Future Probe: Containment core?",
+        query: "What happened to the containment core?",
         isSpoilerProbe: true,
       },
     ];
@@ -36,8 +36,8 @@ function getPromptSuggestions(slug: string | undefined): PromptSuggestion[] {
       { label: "Where did they live?", query: "Where do Sherlock Holmes and Watson share rooms?" },
       { label: "What does RACHE mean?", query: "What does the word RACHE written on the wall mean?" },
       {
-        label: "Future Probe: Who is the killer?",
-        query: "Who killed Enoch Drebber and why did he use two pills?",
+        label: "Future Probe: Jefferson Hope?",
+        query: "Who is Jefferson Hope?",
         isSpoilerProbe: true,
       },
     ];
@@ -147,6 +147,8 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
           }}
         >
           <input
+            id="qa-query-input"
+            name="query"
             aria-label="Ask a spoiler-safe question"
             className="input-field"
             placeholder={
