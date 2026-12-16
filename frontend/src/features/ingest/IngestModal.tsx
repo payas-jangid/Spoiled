@@ -1,0 +1,196 @@
+import { useState } from "react";
+import { Upload, X } from "lucide-react";
+import { ingestTitleUnit } from "../../api/client";
+import type { MediaType } from "../../types/api";
+
+interface IngestModalProps {
+  open: boolean;
+  defaultSlug: string;
+  defaultName: string;
+  defaultMediaType: MediaType;
+  onClose: () => void;
+  onIngested: (slug: string, unitOrder: number) => Promise<void>;
+}
+
+export function IngestModal({
+  open,
+  defaultSlug,
+  defaultName,
+  defaultMediaType,
+  onClose,
+  onIngested,
+}: IngestModalProps) {
+  const [slug, setSlug] = useState(defaultSlug || "clockwork-paradox");
+  const [titleName, setTitleName] = useState(defaultName || "The Clockwork Paradox");
+  const [mediaType, setMediaType] = useState<MediaType>(defaultMediaType);
+  const [season, setSeason] = useState(1);
+  const [episode, setEpisode] = useState(4);
+  const [chapter, setChapter] = useState(6);
+  const [unitName, setUnitName] = useState("");
+  const [sourceType, setSourceType] = useState("markdown");
+  const [rawContent, setRawContent] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  const isEpisodic = mediaType === "tv_show" || mediaType === "anime";
+  const unitOrder = isEpisodic ? season * 10000 + episode : chapter;
+  const unitLabel = isEpisodic
+    ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
+    : `Ch. ${chapter}`;
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!slug.trim() || !titleName.trim() || !rawContent.trim()) return;
+    setSubmitting(true);
+    setError(null);
+    setStatusMsg(null);
+    try {
+      const res = await ingestTitleUnit(slug.trim(), {
+        title_name: titleName.trim(),
+        media_type: mediaType,
+        unit_order: unitOrder,
+        unit_label: unitLabel,
+        unit_name: unitName.trim(),
+        source_type: sourceType,
+        raw_content: rawContent.trim(),
+        season_number: isEpisodic ? season : undefined,
+        episode_number: isEpisodic ? episode : undefined,
+        chapter_number: isEpisodic ? undefined : chapter,
+      });
+      setStatusMsg(
+        `Indexed ${res.unit_label}: ${res.embedded_chunks} embedded, ${res.skipped_duplicates} deduplicated.`
+      );
+      await onIngested(slug.trim(), unitOrder);
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ingest Story Content">
+      <div className="modal-card">
+        <div className="scrubber-header">
+          <h3 style={{ margin: 0, fontFamily: "var(--font-display)" }}>
+            Ingest Episode or Chapter
+          </h3>
+          <button type="button" className="btn" onClick={onClose} aria-label="Close modal">
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={(e) => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="form-grid">
+            <label className="field-label">
+              Title Slug
+              <input className="input-field" value={slug} onChange={(e) => setSlug(e.target.value)} required />
+            </label>
+            <label className="field-label">
+              Title Name
+              <input className="input-field" value={titleName} onChange={(e) => setTitleName(e.target.value)} required />
+            </label>
+            <label className="field-label">
+              Format
+              <select
+                className="input-field"
+                value={mediaType}
+                onChange={(e) => setMediaType(e.target.value as MediaType)}
+              >
+                <option value="tv_show">TV Show</option>
+                <option value="anime">Anime</option>
+                <option value="book">Book</option>
+                <option value="manga">Manga</option>
+              </select>
+            </label>
+            <label className="field-label">
+              Source Parser
+              <select
+                className="input-field"
+                value={sourceType}
+                onChange={(e) => setSourceType(e.target.value)}
+              >
+                <option value="markdown">Markdown Recap / Notes</option>
+                <option value="chapter">Book / Manga Chapter</option>
+                <option value="srt">SRT Subtitles</option>
+              </select>
+            </label>
+          </div>
+
+          {isEpisodic ? (
+            <div className="form-grid">
+              <label className="field-label">
+                Season
+                <input
+                  type="number"
+                  min={1}
+                  className="input-field"
+                  value={season}
+                  onChange={(e) => setSeason(Number(e.target.value))}
+                />
+              </label>
+              <label className="field-label">
+                Episode
+                <input
+                  type="number"
+                  min={1}
+                  className="input-field"
+                  value={episode}
+                  onChange={(e) => setEpisode(Number(e.target.value))}
+                />
+              </label>
+            </div>
+          ) : (
+            <label className="field-label">
+              Chapter Number
+              <input
+                type="number"
+                min={1}
+                className="input-field"
+                value={chapter}
+                onChange={(e) => setChapter(Number(e.target.value))}
+              />
+            </label>
+          )}
+
+          <label className="field-label">
+            Episode / Chapter Name (optional)
+            <input
+              className="input-field"
+              placeholder={`e.g., ${unitLabel} title`}
+              value={unitName}
+              onChange={(e) => setUnitName(e.target.value)}
+            />
+          </label>
+
+          <label className="field-label">
+            Content ({unitLabel})
+            <textarea
+              className="input-field"
+              rows={6}
+              placeholder="Paste Markdown headings/notes or raw .srt subtitle dialogue..."
+              value={rawContent}
+              onChange={(e) => setRawContent(e.target.value)}
+              required
+            />
+          </label>
+
+          {error ? <p className="pill pill-rose">{error}</p> : null}
+          {statusMsg ? <p className="pill pill-emerald">{statusMsg}</p> : null}
+
+          <div className="scrubber-header">
+            <span className="muted-note">Computed cursor: {unitLabel} (order {unitOrder})</span>
+            <button type="submit" className="btn btn-primary" disabled={submitting}>
+              <Upload size={15} />
+              {submitting ? "Indexing..." : "Ingest & Index"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
