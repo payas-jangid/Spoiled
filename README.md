@@ -12,6 +12,8 @@ Ever paused halfway through *Dark*, *Attack on Titan*, or *Dune* to look up *"Wa
 - **Abstention & Grounded Citations:** Every answer includes clickable episode/chapter citations and explicitly refuses to guess when a fact hasn't happened yet.
 - **Progress-Gated Character & Relationship Graph:** Visualizes characters, aliases, and relationships only as they stand *up to your current episode/chapter* (no premature betrayals or secret identities).
 - **Spoiler-Safe Watch-Club Rooms:** Real-time WebSocket rooms (scaled with Redis Pub/Sub) where messages are tagged by episode progress and future-episode commentary stays blurred until you unlock it.
+- **Progress-Gated Trivia & Mini-Quizzes:** Movies (gated by runtime timestamp e.g. `00:42:00`), TV episodes, and books include spoiler-safe production trivia, easter eggs, and flippable quiz cards.
+- **Similar Titles You Might Like (`pgvector` + Optional TMDB):** Combines spoiler-free `pgvector` theme similarity across your library with optional live TMDB movie/TV discovery & recommendations.
 - **Incremental Ingestion (`SHA-256`):** Structure-aware chunking with content hashing so re-indexing only embeds modified scenes/chapters.
 - **Automated Anti-Spoiler Evals:** Retrieval (`Recall@K`, `MRR`) + adversarial spoiler-leakage test harness targeting **0% future-plot leakage**.
 
@@ -102,10 +104,11 @@ Run PostgreSQL (`pgvector`), Redis, FastAPI backend (auto-migrated & seeded with
 docker compose up --build
 ```
 
-- **Web App (Nginx + React):** `http://localhost:3000`
+- **Frontend App (Nginx + React):** `http://localhost:3000`
 - **FastAPI Docs / OpenAPI:** `http://localhost:8000/docs`
 - **Readiness Probe:** `http://localhost:3000/ready`
 - **Prometheus Metrics:** `http://localhost:3000/metrics`
+- **Cloud / Vercel Deploy:** See [DEPLOY.md](./DEPLOY.md) for deploying `frontend/` on Vercel with a hosted FastAPI container + `pgvector` + Redis.
 
 ### Local Development Mode
 1. Start backing services: `docker compose up -d postgres redis`
@@ -116,4 +119,4 @@ docker compose up --build
 
 ## Project Status
 
-**All Phases (0–7) Complete** — End-to-end full-stack **Spoiled** application featuring spoiler-safe Hybrid RAG (`0.0%` leakage, `96.9%` Recall@5, `678 req/s` cached at `22.9 ms` median), progress-sliced character relationship graph, real-time Redis Pub/Sub WebSocket watch-club rooms, Prometheus observability, and the React + TypeScript + Vite web interface served via Nginx. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phases 0–8 Complete** — End-to-end full-stack **Spoiled** application featuring spoiler-safe Hybrid RAG (`0.0%` leakage, `96.9%` Recall@5, `678 req/s` cached at `22.9 ms` median), progress-sliced character relationship graph, real-time Redis Pub/Sub WebSocket watch-club rooms, movie timestamp progression, progress-gated Trivia & Quiz cards, `pgvector` + TMDB similar-title discovery, Vercel deployment config ([DEPLOY.md](./DEPLOY.md)), and the minimal `#000000` React + TypeScript UI. See [PLAN.md](./PLAN.md) for the full phased roadmap.

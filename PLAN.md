@@ -157,12 +157,12 @@ Before writing feature code, every contributor/module must follow these rules so
 - [x] Live Watch-Club chat panel with blurred spoiler-locked cards
 - [x] Minimal `#000000` palette, `Geist` typography, bespoke SVG icons, full-stack `docker compose up`, and updated `README.md`
 
-### Phase 8 — Movies, Progress-Gated Trivia, Recommendations & Vercel Deploy (Planned)
+### Phase 8 — Movies, Progress-Gated Trivia, Recommendations & Vercel Deploy
 **Objective:** Expand Spoiled to movies, interactive spoiler-safe trivia, `pgvector` similarity recommendations, and live cloud hosting.
-- [ ] Add `movie` media format with runtime timestamp/checkpoint progress cursors (e.g., `00:25:00`, `Act I`)
-- [ ] Progress-gated **Trivia & Easter Eggs** engine (`StoryTrivia` domain model, Alembic migration, `TriviaService`, UI view + quiz/submission)
-- [ ] **"Similar Titles You Might Like"** powered by spoiler-free `pgvector` theme embeddings + optional TMDB metadata adapter
-- [ ] Production cloud & **Vercel** deployment config (`VITE_API_BASE_URL` / `VITE_WS_BASE_URL`, `frontend/vercel.json`, Render/Railway backend + Neon `pgvector` + Upstash Redis)
+- [x] Add `movie` media format with runtime timestamp/checkpoint progress cursors (`00:15:00`, `00:42:00`, `01:18:00`)
+- [x] Progress-gated **Trivia & Easter Eggs** engine (`StoryTrivia` domain model, Alembic `0004` migration, `TriviaService`, UI view + quiz/submission)
+- [x] **"Similar Titles You Might Like"** powered by spoiler-free `pgvector` theme embeddings + optional TMDB metadata adapter & discovery search
+- [x] Production cloud & **Vercel** deployment config (`VITE_API_BASE_URL` / `VITE_WS_BASE_URL`, `frontend/vercel.json`, [DEPLOY.md](./DEPLOY.md))
 
 ---
 
