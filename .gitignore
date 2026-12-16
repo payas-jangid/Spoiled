@@ -19,6 +19,7 @@ dist/
 build/
 .vite/
 *.local
+*.tsbuildinfo
 
 # Environment & Secrets
 .env
