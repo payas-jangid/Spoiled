@@ -31,10 +31,12 @@ from app.domain.ports import (
     GraphRepository,
     IngestionQueue,
     LLMProvider,
+    MetricsRecorder,
     RerankerProvider,
     TitleRepository,
     WatchClubRepository,
 )
+from app.observability.metrics import get_prometheus_metrics
 from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
@@ -169,11 +171,17 @@ def get_ingestion_queue(
     return RedisIngestionQueue(client=redis_client)
 
 
+def get_metrics_recorder() -> MetricsRecorder:
+    """Provide the process-wide Prometheus MetricsRecorder."""
+    return get_prometheus_metrics()
+
+
 def get_retrieval_service(
     chunk_repo: ChunkRepository = Depends(get_chunk_repository),
     embedder: EmbeddingProvider = Depends(get_embedding_provider),
     reranker: RerankerProvider = Depends(get_reranker_provider),
     settings: Settings = Depends(get_settings),
+    metrics: MetricsRecorder = Depends(get_metrics_recorder),
 ) -> RetrievalService:
     """Assemble the hybrid RetrievalService."""
     return RetrievalService(
@@ -181,6 +189,7 @@ def get_retrieval_service(
         embedder=embedder,
         reranker=reranker,
         min_dense_similarity=settings.min_dense_similarity,
+        metrics=metrics,
     )
 
 
@@ -190,6 +199,7 @@ def get_answer_service(
     llm: LLMProvider = Depends(get_llm_provider),
     cache: CacheStore = Depends(get_cache_store),
     settings: Settings = Depends(get_settings),
+    metrics: MetricsRecorder = Depends(get_metrics_recorder),
 ) -> AnswerService:
     """Assemble the spoiler-safe AnswerService."""
     return AnswerService(
@@ -198,6 +208,7 @@ def get_answer_service(
         llm=llm,
         cache=cache,
         cache_ttl_seconds=settings.qa_cache_ttl_seconds,
+        metrics=metrics,
     )
 
 
@@ -253,10 +264,12 @@ def get_watch_club_service(
     title_repo: TitleRepository = Depends(get_title_repository),
     room_repo: WatchClubRepository = Depends(get_watch_club_repository),
     event_bus: EventBus = Depends(get_event_bus),
+    metrics: MetricsRecorder = Depends(get_metrics_recorder),
 ) -> WatchClubService:
     """Assemble the spoiler-safe WatchClubService."""
     return WatchClubService(
         title_repo=title_repo,
         room_repo=room_repo,
         event_bus=event_bus,
+        metrics=metrics,
     )

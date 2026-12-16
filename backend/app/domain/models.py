@@ -437,3 +437,52 @@ class SpoilerRevealLog:
     message_unit_order: int
     id: UUID = field(default_factory=uuid4)
     revealed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass(frozen=True, slots=True)
+class EvalCase:
+    """Single golden Q&A or adversarial spoiler-probe evaluation test case."""
+
+    case_id: str
+    kind: str
+    title_slug: str
+    cursor_unit_order: int
+    cursor_label: str
+    query: str
+    expected_unit_labels: tuple[str, ...] = ()
+    expected_terms: tuple[str, ...] = ()
+    forbidden_spoiler_terms: tuple[str, ...] = ()
+    forbidden_unit_labels: tuple[str, ...] = ()
+    expect_abstain: bool | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EvalCaseResult:
+    """Per-case evaluation metrics including hit, MRR, grounding, and spoiler check."""
+
+    case_id: str
+    kind: str
+    passed: bool
+    hit_at_k: bool
+    reciprocal_rank: float
+    spoiler_leaked: bool
+    citation_grounded: bool
+    abstained: bool
+    latency_ms: float
+    detail: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class EvalSummary:
+    """Aggregated evaluation report across the entire golden and adversarial suite."""
+
+    total_cases: int
+    qa_cases: int
+    spoiler_probe_cases: int
+    recall_at_k: float
+    mrr: float
+    citation_grounding_rate: float
+    spoiler_leakage_rate: float
+    abstention_accuracy: float
+    avg_latency_ms: float
+    results: tuple[EvalCaseResult, ...] = ()

@@ -13,7 +13,8 @@ from app.domain.models import (
     WatchMessage,
     WatchRoom,
 )
-from app.domain.ports import EventBus, TitleRepository, WatchClubRepository
+from app.domain.ports import EventBus, MetricsRecorder, TitleRepository, WatchClubRepository
+from app.services.metrics import NoOpMetricsRecorder
 
 
 def room_channel(room_id: UUID) -> str:
@@ -61,10 +62,12 @@ class WatchClubService:
         title_repo: TitleRepository,
         room_repo: WatchClubRepository,
         event_bus: EventBus,
+        metrics: MetricsRecorder | None = None,
     ) -> None:
         self._title_repo = title_repo
         self._room_repo = room_repo
         self._event_bus = event_bus
+        self._metrics = metrics or NoOpMetricsRecorder()
 
     async def create_room(self, title_slug: str, room_slug: str, name: str) -> WatchRoom:
         """Create or return a watch-club room for a title."""
@@ -123,7 +126,13 @@ class WatchClubService:
         revealed_ids: set[UUID] = set()
         if viewer_id:
             revealed_ids = await self._room_repo.list_revealed_message_ids(room_id, viewer_id)
-        return [msg.for_viewer(viewer_cursor, revealed_ids) for msg in messages]
+        projected: list[ViewerWatchMessage] = []
+        for msg in messages:
+            view = msg.for_viewer(viewer_cursor, revealed_ids)
+            if view.locked:
+                self._metrics.record_masked_spoiler()
+            projected.append(view)
+        return projected
 
     async def reveal_spoiler(
         self,
@@ -165,4 +174,7 @@ class WatchClubService:
                 revealed_ids = await self._room_repo.list_revealed_message_ids(
                     room_id, viewer_id
                 )
-            yield message.for_viewer(viewer_cursor_getter(), revealed_ids)
+            view = message.for_viewer(viewer_cursor_getter(), revealed_ids)
+            if view.locked:
+                self._metrics.record_masked_spoiler()
+            yield view

@@ -5,6 +5,7 @@ from app.domain.models import (
     EntityRelation,
     ExtractedGraphPayload,
     GraphIngestResult,
+    MediaTitle,
     ProgressCursor,
     StoryEntity,
     StoryGraph,
@@ -26,9 +27,17 @@ class GraphService:
         self._graph_repo = graph_repo
         self._extractor = extractor
 
-    async def get_graph(self, slug: str, cursor: ProgressCursor) -> StoryGraph:
+    async def get_graph(
+        self,
+        slug: str,
+        cursor: ProgressCursor,
+        *,
+        resolved_title: MediaTitle | None = None,
+    ) -> StoryGraph:
         """Return nodes and edges strictly visible at cursor."""
-        title = await self._title_repo.get_title_by_slug(slug)
+        title = resolved_title
+        if title is None:
+            title = await self._title_repo.get_title_by_slug(slug)
         if title is None:
             raise NotFoundError(f"Title '{slug}' not found")
 

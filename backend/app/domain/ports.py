@@ -269,3 +269,27 @@ class EventBus(Protocol):
     def subscribe(self, channel: str) -> AsyncIterator[str]:
         """Subscribe to payloads published on a channel."""
         ...
+
+
+class MetricsRecorder(Protocol):
+    """Port for recording retrieval, Q&A cache/TTFT, and spoiler-masking metrics."""
+
+    def record_retrieval(self, duration_seconds: float) -> None:
+        """Record hybrid retrieval latency in seconds."""
+        ...
+
+    def record_qa_outcome(self, outcome: str) -> None:
+        """Record Q&A outcome ('cache_hit', 'generated', 'abstained')."""
+        ...
+
+    def record_ttft(self, duration_seconds: float) -> None:
+        """Record time-to-first-token latency in seconds for streaming responses."""
+        ...
+
+    def record_llm_error(self, provider: str) -> None:
+        """Increment upstream LLM failure counter."""
+        ...
+
+    def record_masked_spoiler(self) -> None:
+        """Increment counter when a watch-club message is masked for a viewer."""
+        ...

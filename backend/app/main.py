@@ -9,10 +9,14 @@ from fastapi import FastAPI
 from app.adapters.db.session import build_engine, build_session_factory
 from app.api.routes.graph import router as graph_router
 from app.api.routes.health import router as health_router
+from app.api.routes.metrics import router as metrics_router
 from app.api.routes.qa import router as qa_router
 from app.api.routes.titles import router as titles_router
 from app.api.routes.watch_club import router as watch_club_router
 from app.config import get_settings
+from app.observability.logging import configure_json_logging
+from app.observability.metrics import get_prometheus_metrics
+from app.observability.middleware import ObservabilityMiddleware
 
 
 @asynccontextmanager
@@ -37,13 +41,17 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 def create_app() -> FastAPI:
     """Create and configure the Spoiled FastAPI application."""
     settings = get_settings()
+    if settings.app_env != "test":
+        configure_json_logging()
     app = FastAPI(
         title=settings.app_name,
         debug=settings.app_debug,
         version="0.1.0",
         lifespan=lifespan,
     )
+    app.add_middleware(ObservabilityMiddleware, metrics=get_prometheus_metrics())
     app.include_router(health_router)
+    app.include_router(metrics_router)
     app.include_router(titles_router, prefix=settings.api_v1_prefix)
     app.include_router(qa_router, prefix=settings.api_v1_prefix)
     app.include_router(graph_router, prefix=settings.api_v1_prefix)

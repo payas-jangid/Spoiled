@@ -1,5 +1,6 @@
 """PostgreSQL repository implementations for titles, units, and story chunks."""
 
+import re
 from collections.abc import Sequence
 from uuid import UUID
 
@@ -10,6 +11,8 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from app.adapters.db.models import MediaTitleORM, MediaUnitORM, StoryChunkORM
 from app.domain.errors import InvalidProgressError
 from app.domain.models import MediaTitle, MediaType, MediaUnit, RetrievedChunk, StoryChunk
+
+_FTS_TOKEN_RE = re.compile(r"[a-zA-Z0-9]+")
 
 
 def _to_domain_title(row: MediaTitleORM) -> MediaTitle:
@@ -254,8 +257,13 @@ class PostgresChunkRepository:
         if not query_text.strip():
             return []
 
-        ts_query = func.websearch_to_tsquery("english", query_text)
-        rank_expr = func.ts_rank_cd(StoryChunkORM.search_vector, ts_query)
+        tokens = _FTS_TOKEN_RE.findall(query_text)[:24]
+        if not tokens:
+            return []
+
+        or_query = " OR ".join(tokens)
+        ts_query = func.websearch_to_tsquery("english", or_query)
+        rank_expr = func.ts_rank(StoryChunkORM.search_vector, ts_query)
         stmt = (
             select(StoryChunkORM, rank_expr.label("ts_rank"))
             .where(

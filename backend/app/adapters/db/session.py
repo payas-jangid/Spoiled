@@ -15,7 +15,13 @@ class Base(DeclarativeBase):
 
 def build_engine(database_url: str, echo: bool = False) -> AsyncEngine:
     """Create an async SQLAlchemy engine configured for PostgreSQL."""
-    return create_async_engine(database_url, echo=echo, pool_pre_ping=True)
+    return create_async_engine(
+        database_url,
+        echo=echo,
+        pool_pre_ping=True,
+        pool_size=20,
+        max_overflow=20,
+    )
 
 
 def build_session_factory(engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:

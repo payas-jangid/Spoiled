@@ -3,17 +3,17 @@
 from fastapi import HTTPException, status
 
 from app.domain.errors import InvalidProgressError
-from app.domain.models import ProgressCursor
+from app.domain.models import MediaTitle, ProgressCursor
 from app.domain.ports import TitleRepository
 
 
-async def resolve_progress_cursor(
+async def resolve_title_and_cursor(
     slug: str,
     unit_order: int,
     unit_label: str | None,
     title_repo: TitleRepository,
-) -> ProgressCursor:
-    """Resolve a validated ProgressCursor for a title slug, raising 404/400 on errors."""
+) -> tuple[MediaTitle, ProgressCursor]:
+    """Resolve both MediaTitle and ProgressCursor, raising 404/400 on errors."""
     title = await title_repo.get_title_by_slug(slug)
     if title is None:
         raise HTTPException(
@@ -28,6 +28,17 @@ async def resolve_progress_cursor(
         resolved_label = matching.label if matching is not None else f"Unit {unit_order}"
 
     try:
-        return ProgressCursor(unit_order=unit_order, label=resolved_label)
+        return title, ProgressCursor(unit_order=unit_order, label=resolved_label)
     except InvalidProgressError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
+async def resolve_progress_cursor(
+    slug: str,
+    unit_order: int,
+    unit_label: str | None,
+    title_repo: TitleRepository,
+) -> ProgressCursor:
+    """Resolve a validated ProgressCursor for a title slug, raising 404/400 on errors."""
+    _, cursor = await resolve_title_and_cursor(slug, unit_order, unit_label, title_repo)
+    return cursor

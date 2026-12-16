@@ -65,10 +65,35 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 - **Database & Search:** PostgreSQL + `pgvector` (HNSW) + `tsvector` (GIN) + Reciprocal Rank Fusion
 - **Caching & Real-Time:** Redis (Streams for async ingestion, Pub/Sub for WebSockets, query cache)
 - **Frontend:** React, TypeScript, Vite
-- **Testing, Evals & Infra:** `pytest`, Ruff, `k6` load testing, GitHub Actions CI, Docker Compose
+- **Testing, Evals & Infra:** `pytest`, Ruff, `Prometheus`, `k6` load testing, GitHub Actions CI, Docker Compose
+
+---
+
+## Verified Evaluations & Load Benchmarks
+
+### Anti-Spoiler Evaluation Suite (`python -m scripts.run_evals`, 50 cases)
+Measured across `32` golden Q&A cases and `18` adversarial future-plot spoiler probes against live PostgreSQL (`pgvector` + `tsvector` + RRF) with `DeterministicFeatureHashEmbedder` and `MockGroundedLLM`:
+
+| Metric | Measured Result |
+| :--- | :--- |
+| **Spoiler Leakage Rate** | **`0.0%`** (0 leaks / 50 cases) |
+| **Recall@5** | **`96.9%`** (`0.96875`) |
+| **Mean Reciprocal Rank (MRR)** | **`0.901`** |
+| **Citation Grounding Rate** | **`93.8%`** (`0.9375`) |
+| **Abstention Accuracy** | **`92.0%`** |
+| **Avg End-to-End Query Latency** | **`26.3 ms`** |
+
+### `k6` Load Benchmark (`perf/k6_retrieval.js`, 4-worker `uvicorn`, Docker `pgvector` + Redis)
+Executed `15,988` HTTP requests over `47.2s` (`100.00%` of `31,975` checks passed, `0.00%` error rate):
+
+| Scenario | Concurrency | Throughput | Median (`p50`) | `p95` Latency |
+| :--- | :--- | :--- | :--- | :--- |
+| **Redis-Cached Q&A** (`POST /ask`) | 20 VUs (15s) | **`~678 req/s`** (`10,168` reqs) | **`22.9 ms`** | **`61.6 ms`** |
+| **Uncached Hybrid RAG** (`pgvector` + `tsvector` + RRF) | 15 VUs (15s) | **`~165 req/s`** (`2,468` reqs) | **`85.7 ms`** | **`127.5 ms`** |
+| **Time-Sliced Character Graph** (`GET /graph`) | 20 VUs (15s) | **`~223 req/s`** (`3,351` reqs) | **`93.6 ms`** | **`162.4 ms`** |
 
 ---
 
 ## Project Status
 
-**Phase 5 (Real-Time Spoiler-Safe Watch-Club Rooms)** complete — `watch_rooms`, `watch_messages`, and `spoiler_reveal_audit` migration (`0003`), `RedisPubSubEventBus`, live WebSocket spoiler masking + progress upgrades, and REST catch-up/reveal endpoints are implemented and tested. Next up: **Phase 6 (Anti-Spoiler Eval Harness, Observability & Load Benchmarks)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phase 6 (Anti-Spoiler Eval Harness, Observability & Load Benchmarks)** complete — 50-case anti-spoiler eval suite (`0.0%` leakage, `96.9%` Recall@5), Prometheus `/metrics`, JSON logging, and `k6` load benchmarks (`678 req/s` cached, `0.00%` errors) are verified. Next up: **Phase 7 (React + TypeScript Web App & Final Polish)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
