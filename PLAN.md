@@ -66,6 +66,8 @@ Before writing feature code, every contributor/module must follow these rules so
 │   │   │   └── ingest/
 │   │   ├── api/                   # FastAPI routers, DTOs, SSE, WebSockets
 │   │   └── workers/               # Async Redis Streams workers
+│   ├── Dockerfile
+│   ├── entrypoint.sh
 │   ├── scripts/
 │   │   ├── seed_demo_data.py
 │   │   └── run_evals.py
@@ -75,7 +77,15 @@ Before writing feature code, every contributor/module must follow these rules so
 │       └── evals/
 ├── perf/
 │   └── k6_retrieval.js
-└── frontend/                      # Phase 7: React + TypeScript + Vite
+└── frontend/                      # Phase 7: React + TypeScript + Vite + Nginx
+    ├── Dockerfile
+    ├── nginx.conf
+    └── src/
+        ├── api/                   # REST, SSE streaming & WebSocket clients
+        ├── components/            # Collapsible Sidebar, ProgressHeader, Icons
+        ├── features/              # qa/, graph/, watch-club/, ingest/
+        ├── styles/                # Minimal #000000 + Geist theme
+        └── types/                 # Shared TypeScript API DTOs
 ```
 
 ---
@@ -141,11 +151,18 @@ Before writing feature code, every contributor/module must follow these rules so
 ### Phase 7 — Frontend Web App & Final Polish
 **Objective:** Build a sleek, fast React + TypeScript interface and ship clean documentation with verified screenshots & benchmarks.
 - [x] Vite + React + TypeScript scaffold with clean feature modules
-- [x] Title library + intuitive Season/Episode & Chapter progress selector
+- [x] Collapsible sidebar navigation shell (`Sidebar`, `ProgressHeader`) + Season/Episode & Chapter progress selector
 - [x] Streaming Q&A workspace with clickable `[S01E04]` citation badges and "No Spoilers Yet" states
 - [x] Interactive Character Relationship Graph view synced to the progress slider
 - [x] Live Watch-Club chat panel with blurred spoiler-locked cards
-- [x] One-command full-stack `docker compose up` + updated `README.md` with verified benchmark results
+- [x] Minimal `#000000` palette, `Geist` typography, bespoke SVG icons, full-stack `docker compose up`, and updated `README.md`
+
+### Phase 8 — Movies, Progress-Gated Trivia, Recommendations & Vercel Deploy (Planned)
+**Objective:** Expand Spoiled to movies, interactive spoiler-safe trivia, `pgvector` similarity recommendations, and live cloud hosting.
+- [ ] Add `movie` media format with runtime timestamp/checkpoint progress cursors (e.g., `00:25:00`, `Act I`)
+- [ ] Progress-gated **Trivia & Easter Eggs** engine (`StoryTrivia` domain model, Alembic migration, `TriviaService`, UI view + quiz/submission)
+- [ ] **"Similar Titles You Might Like"** powered by spoiler-free `pgvector` theme embeddings + optional TMDB metadata adapter
+- [ ] Production cloud & **Vercel** deployment config (`VITE_API_BASE_URL` / `VITE_WS_BASE_URL`, `frontend/vercel.json`, Render/Railway backend + Neon `pgvector` + Upstash Redis)
 
 ---
 
