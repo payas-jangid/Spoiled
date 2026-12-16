@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { GitFork, MessageSquare, ShieldCheck, Sparkles } from "lucide-react";
 import { fetchReadiness, fetchTitles, fetchTitleUnits } from "./api/client";
-import { TitleProgressBar } from "./components/TitleProgressBar";
+import { ProgressHeader } from "./components/ProgressHeader";
+import { Sidebar, type WorkspaceTab } from "./components/Sidebar";
 import { CharacterGraphPanel } from "./features/graph/CharacterGraphPanel";
 import { IngestModal } from "./features/ingest/IngestModal";
 import { QaWorkspace } from "./features/qa/QaWorkspace";
 import { WatchClubPanel } from "./features/watch-club/WatchClubPanel";
 import type { MediaTitle, MediaUnit, ReadinessStatus } from "./types/api";
-
-type WorkspaceTab = "qa" | "graph" | "watch";
 
 export default function App() {
   const [readiness, setReadiness] = useState<ReadinessStatus | null>(null);
@@ -42,8 +40,8 @@ export default function App() {
         if (preferredUnitOrder && unitList.some((u) => u.unit_order === preferredUnitOrder)) {
           setSelectedUnitOrder(preferredUnitOrder);
         } else {
-          // Default to an early/mid unit so the spoiler gate is immediately visible.
-          const defaultUnit = unitList.length > 2 ? unitList[Math.min(1, unitList.length - 1)] : unitList[0];
+          const defaultUnit =
+            unitList.length > 2 ? unitList[Math.min(1, unitList.length - 1)] : unitList[0];
           setSelectedUnitOrder(defaultUnit?.unit_order ?? null);
         }
       } else {
@@ -77,95 +75,41 @@ export default function App() {
   const activeUnit = units.find((u) => u.unit_order === selectedUnitOrder) ?? units[0] ?? null;
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-group">
-          <div className="brand-mark" aria-hidden="true">
-            <ShieldCheck size={22} />
-          </div>
-          <div>
-            <h1 className="brand-title">Spoiled</h1>
-            <p className="brand-subtitle">
-              Progress-Gated Story Companion · Zero Future-Episode Leakage
-            </p>
-          </div>
-        </div>
-
-        <div className="topbar-controls">
-          {readiness ? (
-            <span className={`pill ${readiness.status === "ready" ? "pill-emerald" : "pill-rose"}`}>
-              API {readiness.status === "ready" ? "Ready" : "Degraded"} (
-              {readiness.checks.filter((c) => c.healthy).length}/{readiness.checks.length})
-            </span>
-          ) : (
-            <span className="pill">Backend Offline</span>
-          )}
-          <a className="btn btn-ghost" href="/metrics" target="_blank" rel="noreferrer">
-            Prometheus /metrics
-          </a>
-        </div>
-      </header>
-
-      {loadingError ? (
-        <div className="panel" role="alert" style={{ borderColor: "rgba(244, 63, 94, 0.45)" }}>
-          <strong>Backend connection notice:</strong> {loadingError}
-        </div>
-      ) : null}
-
-      <TitleProgressBar
+    <div className="app-layout">
+      <Sidebar
         titles={titles}
         selectedSlug={selectedSlug}
-        units={units}
-        currentUnit={activeUnit}
+        activeTab={activeTab}
+        readiness={readiness}
+        onSelectTab={setActiveTab}
         onSelectTitle={(slug) => void handleSelectTitle(slug)}
-        onSelectUnitOrder={setSelectedUnitOrder}
         onOpenIngest={() => setIngestOpen(true)}
       />
 
-      <nav className="tabs-bar" aria-label="Workspace Views">
-        <div className="tab-list" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "qa"}
-            className={`tab-btn ${activeTab === "qa" ? "tab-btn-active" : ""}`}
-            onClick={() => setActiveTab("qa")}
-          >
-            <Sparkles size={16} />
-            Spoiler-Safe Q&amp;A
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "graph"}
-            className={`tab-btn ${activeTab === "graph" ? "tab-btn-active" : ""}`}
-            onClick={() => setActiveTab("graph")}
-          >
-            <GitFork size={16} />
-            Character Graph
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === "watch"}
-            className={`tab-btn ${activeTab === "watch" ? "tab-btn-active" : ""}`}
-            onClick={() => setActiveTab("watch")}
-          >
-            <MessageSquare size={16} />
-            Watch-Club Rooms
-          </button>
-        </div>
-      </nav>
+      <div className="main-column">
+        <ProgressHeader
+          title={activeTitle}
+          units={units}
+          currentUnit={activeUnit}
+          onSelectUnitOrder={setSelectedUnitOrder}
+        />
 
-      <main>
-        {activeTab === "qa" ? <QaWorkspace title={activeTitle} currentUnit={activeUnit} /> : null}
-        {activeTab === "graph" ? (
-          <CharacterGraphPanel title={activeTitle} currentUnit={activeUnit} />
-        ) : null}
-        {activeTab === "watch" ? (
-          <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
-        ) : null}
-      </main>
+        <main className="workspace-body">
+          {loadingError ? (
+            <div className="panel" role="alert" style={{ borderColor: "var(--status-warn-border)" }}>
+              <strong>Backend connection notice:</strong> {loadingError}
+            </div>
+          ) : null}
+
+          {activeTab === "qa" ? <QaWorkspace title={activeTitle} currentUnit={activeUnit} /> : null}
+          {activeTab === "graph" ? (
+            <CharacterGraphPanel title={activeTitle} currentUnit={activeUnit} />
+          ) : null}
+          {activeTab === "watch" ? (
+            <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+          ) : null}
+        </main>
+      </div>
 
       <IngestModal
         key={`${selectedSlug}-${ingestOpen ? "open" : "closed"}`}
