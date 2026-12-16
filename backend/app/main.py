@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 import redis.asyncio as redis
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.adapters.db.session import build_engine, build_session_factory
 from app.api.routes.graph import router as graph_router
@@ -50,6 +51,15 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
     app.add_middleware(ObservabilityMiddleware, metrics=get_prometheus_metrics())
+    origins = [origin.strip() for origin in settings.cors_origins.split(",") if origin.strip()]
+    if origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
     app.include_router(health_router)
     app.include_router(metrics_router)
     app.include_router(titles_router, prefix=settings.api_v1_prefix)
