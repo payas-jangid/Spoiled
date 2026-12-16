@@ -3,6 +3,7 @@
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from app.adapters.db.session import normalize_asyncpg_url
 from app.domain.ports import ProbeResult
 
 
@@ -17,10 +18,12 @@ class PostgresProbe:
 
     async def check(self) -> ProbeResult:
         """Attempt a short-lived connection to PostgreSQL."""
+        clean_url, connect_args = normalize_asyncpg_url(self._database_url)
+        connect_args["timeout"] = self._timeout_seconds
         engine = create_async_engine(
-            self._database_url,
+            clean_url,
             pool_pre_ping=True,
-            connect_args={"timeout": self._timeout_seconds},
+            connect_args=connect_args,
         )
         try:
             async with engine.connect() as conn:
