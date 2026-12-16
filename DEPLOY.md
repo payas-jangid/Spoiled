@@ -10,8 +10,8 @@ Spoiled runs seamlessly in production by hosting the static **React + Vite UI** 
 ## 1. Provision Free-Tier Managed Databases
 
 1. **PostgreSQL + `pgvector` (Neon or Supabase):**
-   - Enable `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`).
-   - Copy your async connection string (`postgresql+asyncpg://USER:PASSWORD@HOST/DB?ssl=require`).
+   - Enable `pgvector` (`CREATE EXTENSION IF NOT EXISTS vector;`) or let Spoiled's first migration enable it.
+   - Paste Neon/Supabase's connection string (`postgresql://...?sslmode=require`) directly — `Spoiled` automatically converts `postgresql://` + `sslmode=require` for `asyncpg`.
 2. **Redis (Upstash):**
    - Create a Redis database and copy `REDIS_URL` (`rediss://default:TOKEN@HOST:6379`).
 
