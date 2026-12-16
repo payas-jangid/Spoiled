@@ -140,12 +140,12 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 7 — Frontend Web App & Final Polish
 **Objective:** Build a sleek, fast React + TypeScript interface and ship clean documentation with verified screenshots & benchmarks.
-- [ ] Vite + React + TypeScript scaffold with clean feature modules
-- [ ] Title library + intuitive Season/Episode & Chapter progress selector
-- [ ] Streaming Q&A workspace with clickable `[S01E04]` citation badges and "No Spoilers Yet" states
-- [ ] Interactive Character Relationship Graph view synced to the progress slider
-- [ ] Live Watch-Club chat panel with blurred spoiler-locked cards
-- [ ] One-command full-stack `docker compose up` + updated `README.md` with verified benchmark results
+- [x] Vite + React + TypeScript scaffold with clean feature modules
+- [x] Title library + intuitive Season/Episode & Chapter progress selector
+- [x] Streaming Q&A workspace with clickable `[S01E04]` citation badges and "No Spoilers Yet" states
+- [x] Interactive Character Relationship Graph view synced to the progress slider
+- [x] Live Watch-Club chat panel with blurred spoiler-locked cards
+- [x] One-command full-stack `docker compose up` + updated `README.md` with verified benchmark results
 
 ---
 

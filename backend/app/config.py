@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     app_env: Literal["development", "test", "production"] = "development"
     app_debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000"
 
     database_url: str = "postgresql+asyncpg://spoiled:spoiled_dev_password@localhost:5433/spoiled"
     redis_url: str = "redis://localhost:6380/0"

@@ -1,0 +1,139 @@
+export type MediaType = "tv_show" | "anime" | "book" | "manga";
+
+export interface MediaTitle {
+  id: string;
+  slug: string;
+  name: string;
+  media_type: MediaType;
+  description: string;
+  created_at: string;
+}
+
+export interface MediaUnit {
+  id: string;
+  title_id: string;
+  unit_order: number;
+  label: string;
+  name: string;
+  season_number?: number | null;
+  episode_number?: number | null;
+  chapter_number?: number | null;
+}
+
+export interface Citation {
+  chunk_id: string;
+  unit_order: number;
+  unit_label: string;
+  excerpt: string;
+  score: number;
+  scene_ref?: string | null;
+}
+
+export interface AskResponse {
+  title_slug: string;
+  cursor_label: string;
+  cursor_unit_order: number;
+  answer: string;
+  abstained: boolean;
+  cached: boolean;
+  citations: Citation[];
+}
+
+export interface EntityNode {
+  id: string;
+  canonical_name: string;
+  entity_type: string;
+  description: string;
+  introduced_at_unit_order: number;
+  introduced_unit_label: string;
+}
+
+export interface RelationEdge {
+  id: string;
+  source_entity_id: string;
+  target_entity_id: string;
+  relation_type: string;
+  summary: string;
+  revealed_at_unit_order: number;
+  revealed_unit_label: string;
+  valid_until_unit_order?: number | null;
+}
+
+export interface StoryGraph {
+  title_slug: string;
+  cursor_label: string;
+  cursor_unit_order: number;
+  entities: EntityNode[];
+  relations: RelationEdge[];
+}
+
+export interface WatchRoom {
+  id: string;
+  title_id: string;
+  slug: string;
+  name: string;
+  created_at: string;
+}
+
+export interface ViewerWatchMessage {
+  id: string;
+  room_id: string;
+  author: string;
+  spoiler_unit_order: number;
+  spoiler_unit_label: string;
+  locked: boolean;
+  body: string | null;
+  revealed: boolean;
+  created_at: string;
+}
+
+export type WatchSocketEvent =
+  | {
+      type: "history";
+      cursor_unit_order: number;
+      cursor_label: string;
+      messages: ViewerWatchMessage[];
+    }
+  | {
+      type: "message";
+      message: ViewerWatchMessage;
+    }
+  | {
+      type: "revealed";
+      message: ViewerWatchMessage;
+    };
+
+export interface DependencyCheck {
+  name: string;
+  healthy: boolean;
+  detail?: string | null;
+}
+
+export interface ReadinessStatus {
+  status: string;
+  checks: DependencyCheck[];
+}
+
+export interface IngestUnitPayload {
+  title_name: string;
+  media_type: MediaType;
+  unit_order: number;
+  unit_label: string;
+  raw_content: string;
+  source_type: string;
+  unit_name?: string;
+  title_description?: string;
+  season_number?: number;
+  episode_number?: number;
+  chapter_number?: number;
+}
+
+export interface IngestSyncResponse {
+  status: string;
+  title_id: string;
+  unit_id: string;
+  unit_label: string;
+  total_chunks: number;
+  embedded_chunks: number;
+  skipped_duplicates: number;
+}

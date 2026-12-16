@@ -93,3 +93,20 @@ async def test_readiness_service_with_no_probes() -> None:
     report = await service.evaluate()
     assert report.ready is True
     assert report.checks == []
+
+
+async def test_cors_preflight_allows_configured_frontend_origin(test_app: FastAPI) -> None:
+    async with AsyncClient(
+        transport=ASGITransport(app=test_app),
+        base_url="http://test",
+    ) as client:
+        response = await client.options(
+            "/health",
+            headers={
+                "Origin": "http://localhost:5173",
+                "Access-Control-Request-Method": "GET",
+            },
+        )
+
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "http://localhost:5173"

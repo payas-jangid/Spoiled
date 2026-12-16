@@ -32,6 +32,67 @@ services:
       timeout: 3s
       retries: 10
 
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: spoiled-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: ${APP_NAME:-Spoiled}
+      APP_ENV: ${APP_ENV:-development}
+      API_V1_PREFIX: ${API_V1_PREFIX:-/api/v1}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-spoiled}:${POSTGRES_PASSWORD:-spoiled_dev_password}@postgres:5432/${POSTGRES_DB:-spoiled}
+      REDIS_URL: redis://redis:6379/0
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-384}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-noop}
+      SEED_DEMO_ON_STARTUP: ${SEED_DEMO_ON_STARTUP:-true}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/ready"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: spoiled-worker
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      RUN_MIGRATIONS: "false"
+      SEED_DEMO_ON_STARTUP: "false"
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-spoiled}:${POSTGRES_PASSWORD:-spoiled_dev_password}@postgres:5432/${POSTGRES_DB:-spoiled}
+      REDIS_URL: redis://redis:6379/0
+      EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-mock}
+      EMBEDDING_DIMENSION: ${EMBEDDING_DIMENSION:-384}
+    command: ["python", "-m", "app.workers.ingestion_worker"]
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: spoiled-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
 volumes:
   spoiled_pgdata:
   spoiled_redisdata:

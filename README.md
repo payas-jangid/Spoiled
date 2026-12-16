@@ -94,6 +94,26 @@ Executed `15,988` HTTP requests over `47.2s` (`100.00%` of `31,975` checks passe
 
 ---
 
+## Quick Start (One-Command Full Stack)
+
+Run PostgreSQL (`pgvector`), Redis, FastAPI backend (auto-migrated & seeded with demo titles), async ingestion worker, and the React + TypeScript Nginx UI with a single command:
+
+```bash
+docker compose up --build
+```
+
+- **Web App (Nginx + React):** `http://localhost:3000`
+- **FastAPI Docs / OpenAPI:** `http://localhost:8000/docs`
+- **Readiness Probe:** `http://localhost:3000/ready`
+- **Prometheus Metrics:** `http://localhost:3000/metrics`
+
+### Local Development Mode
+1. Start backing services: `docker compose up -d postgres redis`
+2. Backend (`backend/`): `alembic upgrade head && python -m scripts.seed_demo_data && uvicorn app.main:app --reload`
+3. Frontend (`frontend/`): `npm install && npm run dev` (`http://localhost:5173`, proxying `/api` + WebSockets to `:8000`)
+
+---
+
 ## Project Status
 
-**Phase 6 (Anti-Spoiler Eval Harness, Observability & Load Benchmarks)** complete — 50-case anti-spoiler eval suite (`0.0%` leakage, `96.9%` Recall@5), Prometheus `/metrics`, JSON logging, and `k6` load benchmarks (`678 req/s` cached, `0.00%` errors) are verified. Next up: **Phase 7 (React + TypeScript Web App & Final Polish)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**All Phases (0–7) Complete** — End-to-end full-stack **Spoiled** application featuring spoiler-safe Hybrid RAG (`0.0%` leakage, `96.9%` Recall@5, `678 req/s` cached at `22.9 ms` median), progress-sliced character relationship graph, real-time Redis Pub/Sub WebSocket watch-club rooms, Prometheus observability, and the React + TypeScript + Vite web interface served via Nginx. See [PLAN.md](./PLAN.md) for the full phased roadmap.
