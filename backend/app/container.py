@@ -15,11 +15,14 @@ from app.adapters.db.graph_repository import PostgresGraphRepository
 from app.adapters.db.probes import PostgresProbe
 from app.adapters.db.repositories import PostgresChunkRepository, PostgresTitleRepository
 from app.adapters.db.session import build_engine, build_session_factory
+from app.adapters.db.similarity_repository import PostgresTitleSimilarityRepository
+from app.adapters.db.trivia_repository import PostgresTriviaRepository
 from app.adapters.db.watch_club_repository import PostgresWatchClubRepository
 from app.adapters.embeddings.factory import build_embedding_provider
 from app.adapters.ingest.registry import default_source_adapters
 from app.adapters.llm.factory import build_llm_provider
 from app.adapters.llm.graph_extractor import LLMGraphExtractor
+from app.adapters.metadata.factory import build_metadata_catalog
 from app.adapters.rerankers.factory import build_reranker_provider
 from app.config import Settings, get_settings
 from app.domain.ports import (
@@ -27,6 +30,7 @@ from app.domain.ports import (
     ChunkRepository,
     EmbeddingProvider,
     EventBus,
+    ExternalMediaCatalogProvider,
     GraphExtractor,
     GraphRepository,
     IngestionQueue,
@@ -34,6 +38,8 @@ from app.domain.ports import (
     MetricsRecorder,
     RerankerProvider,
     TitleRepository,
+    TitleSimilarityRepository,
+    TriviaRepository,
     WatchClubRepository,
 )
 from app.observability.metrics import get_prometheus_metrics
@@ -41,7 +47,9 @@ from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
 from app.services.qa import AnswerService
+from app.services.recommendations import RecommendationService
 from app.services.retrieval import RetrievalService
+from app.services.trivia import TriviaService
 from app.services.watch_club import WatchClubService
 
 
@@ -272,4 +280,48 @@ def get_watch_club_service(
         room_repo=room_repo,
         event_bus=event_bus,
         metrics=metrics,
+    )
+
+
+def get_trivia_repository(
+    session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
+) -> TriviaRepository:
+    """Provide the PostgreSQL TriviaRepository adapter."""
+    return PostgresTriviaRepository(session_factory)
+
+
+def get_trivia_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    trivia_repo: TriviaRepository = Depends(get_trivia_repository),
+) -> TriviaService:
+    """Assemble the progress-gated TriviaService."""
+    return TriviaService(title_repo=title_repo, trivia_repo=trivia_repo)
+
+
+def get_title_similarity_repository(
+    session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
+) -> TitleSimilarityRepository:
+    """Provide the PostgreSQL pgvector TitleSimilarityRepository."""
+    return PostgresTitleSimilarityRepository(session_factory)
+
+
+def get_metadata_catalog(
+    settings: Settings = Depends(get_settings),
+) -> ExternalMediaCatalogProvider:
+    """Provide the configured ExternalMediaCatalogProvider (Mock or TMDB)."""
+    return build_metadata_catalog(settings)
+
+
+def get_recommendation_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    similarity_repo: TitleSimilarityRepository = Depends(get_title_similarity_repository),
+    embedder: EmbeddingProvider = Depends(get_embedding_provider),
+    external_catalog: ExternalMediaCatalogProvider = Depends(get_metadata_catalog),
+) -> RecommendationService:
+    """Assemble the RecommendationService for pgvector + TMDB recommendations."""
+    return RecommendationService(
+        title_repo=title_repo,
+        similarity_repo=similarity_repo,
+        embedder=embedder,
+        external_catalog=external_catalog,
     )
