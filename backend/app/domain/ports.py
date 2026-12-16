@@ -6,17 +6,22 @@ from typing import Protocol
 from uuid import UUID
 
 from app.domain.models import (
+    CatalogSearchResult,
     EntityRelation,
     ExtractedGraphPayload,
     IngestionJob,
     MediaTitle,
+    MediaType,
     MediaUnit,
     ParsedSegment,
     QueuedIngestionMessage,
     RetrievedChunk,
+    SimilarTitleRecommendation,
     SpoilerRevealLog,
     StoryChunk,
     StoryEntity,
+    StoryTrivia,
+    TitleThemeProfile,
     WatchMessage,
     WatchRoom,
 )
@@ -292,4 +297,66 @@ class MetricsRecorder(Protocol):
 
     def record_masked_spoiler(self) -> None:
         """Increment counter when a watch-club message is masked for a viewer."""
+        ...
+
+
+class TriviaRepository(Protocol):
+    """Persistence and spoiler-gated query port for story trivia items."""
+
+    async def upsert_trivia(self, trivia: StoryTrivia) -> StoryTrivia:
+        """Create or update a progress-gated trivia entry idempotently."""
+        ...
+
+    async def list_visible_trivia(
+        self,
+        title_id: UUID,
+        max_unit_order: int,
+    ) -> list[StoryTrivia]:
+        """Return trivia entries revealed strictly at or before max_unit_order."""
+        ...
+
+    async def count_locked_trivia(self, title_id: UUID, max_unit_order: int) -> int:
+        """Count future trivia items strictly ahead of max_unit_order without leaking text."""
+        ...
+
+
+class TitleSimilarityRepository(Protocol):
+    """Persistence and pgvector similarity port for spoiler-free title themes."""
+
+    async def upsert_theme_profile(self, profile: TitleThemeProfile) -> TitleThemeProfile:
+        """Persist or update spoiler-free genres, moods, and theme embedding."""
+        ...
+
+    async def get_theme_profile(self, title_id: UUID) -> TitleThemeProfile | None:
+        """Fetch the theme profile for a single indexed title."""
+        ...
+
+    async def find_similar_titles(
+        self,
+        title_id: UUID,
+        limit: int = 6,
+    ) -> list[tuple[MediaTitle, TitleThemeProfile, float]]:
+        """Return closest indexed titles by pgvector cosine similarity excluding title_id."""
+        ...
+
+
+class ExternalMediaCatalogProvider(Protocol):
+    """Port for external movie/series search & recommendations (e.g. TMDB or Mock)."""
+
+    async def search_titles(
+        self,
+        query: str,
+        media_type: MediaType | None = None,
+        limit: int = 8,
+    ) -> list[CatalogSearchResult]:
+        """Search external media metadata catalog by title keyword."""
+        ...
+
+    async def get_similar_titles(
+        self,
+        title_name: str,
+        media_type: MediaType,
+        limit: int = 6,
+    ) -> list[SimilarTitleRecommendation]:
+        """Fetch non-spoiler recommendations similar to title_name."""
         ...
