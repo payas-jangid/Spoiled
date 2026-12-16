@@ -182,6 +182,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                 return (
                   <g
                     key={edge.id}
+                    className="graph-edge"
                     style={{ cursor: "pointer" }}
                     onClick={() => setSelectedEdgeId(edge.id)}
                   >
@@ -228,6 +229,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                 return (
                   <g
                     key={entity.id}
+                    className="graph-node"
                     transform={`translate(${x}, ${y})`}
                     style={{ cursor: "pointer" }}
                     onClick={() => {

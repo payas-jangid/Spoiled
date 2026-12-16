@@ -104,13 +104,15 @@ export default function App() {
             </div>
           ) : null}
 
-          {activeTab === "qa" ? <QaWorkspace title={activeTitle} currentUnit={activeUnit} /> : null}
-          {activeTab === "graph" ? (
-            <CharacterGraphPanel title={activeTitle} currentUnit={activeUnit} />
-          ) : null}
-          {activeTab === "watch" ? (
-            <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
-          ) : null}
+          <div key={activeTab} className="view-transition">
+            {activeTab === "qa" ? <QaWorkspace title={activeTitle} currentUnit={activeUnit} /> : null}
+            {activeTab === "graph" ? (
+              <CharacterGraphPanel title={activeTitle} currentUnit={activeUnit} />
+            ) : null}
+            {activeTab === "watch" ? (
+              <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+            ) : null}
+          </div>
         </main>
       </div>
 
