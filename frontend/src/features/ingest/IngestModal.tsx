@@ -75,12 +75,10 @@ export function IngestModal({
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ingest Story Content">
       <div className="modal-card">
-        <div className="scrubber-header">
-          <h3 style={{ margin: 0, fontFamily: "var(--font-display)" }}>
-            Ingest Episode or Chapter
-          </h3>
+        <div className="panel-header" style={{ marginBottom: 0 }}>
+          <h3 className="panel-title">Ingest Episode or Chapter</h3>
           <button type="button" className="btn" onClick={onClose} aria-label="Close modal">
-            <X size={16} />
+            <X size={15} />
           </button>
         </div>
 
@@ -179,13 +177,13 @@ export function IngestModal({
             />
           </label>
 
-          {error ? <p className="pill pill-rose">{error}</p> : null}
-          {statusMsg ? <p className="pill pill-emerald">{statusMsg}</p> : null}
+          {error ? <p className="pill pill-warn">{error}</p> : null}
+          {statusMsg ? <p className="pill pill-ok">{statusMsg}</p> : null}
 
-          <div className="scrubber-header">
+          <div className="panel-header" style={{ marginBottom: 0 }}>
             <span className="muted-note">Computed cursor: {unitLabel} (order {unitOrder})</span>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              <Upload size={15} />
+              <Upload size={14} />
               {submitting ? "Indexing..." : "Ingest & Index"}
             </button>
           </div>

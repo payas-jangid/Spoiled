@@ -16,12 +16,12 @@ interface PositionedNode {
 
 function nodeColors(entityType: string): { fill: string; stroke: string; badgeClass: string } {
   if (entityType === "location") {
-    return { fill: "rgba(56, 189, 248, 0.16)", stroke: "#38bdf8", badgeClass: "pill-sky" };
+    return { fill: "#181a1f", stroke: "#6e7382", badgeClass: "pill" };
   }
   if (entityType === "artifact") {
-    return { fill: "rgba(16, 185, 129, 0.16)", stroke: "#10b981", badgeClass: "pill-emerald" };
+    return { fill: "#1c1f26", stroke: "#a1a5b2", badgeClass: "pill" };
   }
-  return { fill: "rgba(245, 158, 11, 0.18)", stroke: "#f59e0b", badgeClass: "pill-amber" };
+  return { fill: "rgba(139, 149, 255, 0.14)", stroke: "#8b95ff", badgeClass: "pill-accent" };
 }
 
 function layoutNodes(entities: EntityNode[], width = 760, height = 440): PositionedNode[] {
@@ -108,28 +108,26 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
   return (
     <div className="graph-layout">
       <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div className="scrubber-header">
+        <div className="panel-header" style={{ marginBottom: 0 }}>
           <div>
-            <h2 style={{ margin: 0, fontSize: "1.08rem", fontFamily: "var(--font-display)" }}>
-              Progress-Gated Character &amp; Entity Graph
-            </h2>
+            <h2 className="panel-title">Character &amp; Entity Graph</h2>
             <p className="muted-note">
-              Facts &amp; secrets unlock chronologically as you advance the episode slider (
-              {graph?.entities.length ?? 0} nodes, {graph?.relations.length ?? 0} active links)
+              Facts &amp; relationships known up to <strong>{currentUnit?.label ?? "—"}</strong> (
+              {graph?.entities.length ?? 0} entities, {graph?.relations.length ?? 0} links)
             </p>
           </div>
           {loading ? (
             <span className="pill">
-              <RefreshCw size={13} /> Syncing...
+              <RefreshCw size={12} /> Syncing...
             </span>
           ) : (
-            <span className="pill pill-amber">
-              <GitFork size={13} /> Snapshot: {currentUnit?.label ?? "—"}
+            <span className="pill pill-accent">
+              <GitFork size={12} /> {currentUnit?.label ?? "—"}
             </span>
           )}
         </div>
 
-        {error ? <p className="pill pill-rose">{error}</p> : null}
+        {error ? <p className="pill pill-warn">{error}</p> : null}
 
         <div className="graph-canvas-wrap">
           {positioned.length === 0 ? (
@@ -157,7 +155,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(148, 163, 184, 0.7)" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="rgba(255, 255, 255, 0.35)" />
                 </marker>
                 <marker
                   id="arrow-active"
@@ -168,7 +166,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                   markerHeight="7"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b" />
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#8b95ff" />
                 </marker>
               </defs>
 
@@ -180,7 +178,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                 const dx = tgt.x - src.x;
                 const dy = tgt.y - src.y;
                 const dist = Math.hypot(dx, dy) || 1;
-                const offset = 34;
+                const offset = 30;
                 const x1 = src.x + (dx / dist) * offset;
                 const y1 = src.y + (dy / dist) * offset;
                 const x2 = tgt.x - (dx / dist) * (offset + 6);
@@ -192,6 +190,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                   selectedEdgeId === edge.id ||
                   selectedEntityId === edge.source_entity_id ||
                   selectedEntityId === edge.target_entity_id;
+                const edgeLabelWidth = Math.max(84, edge.relation_type.length * 6.4 + 14);
 
                 return (
                   <g
@@ -204,32 +203,27 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                       y1={y1}
                       x2={x2}
                       y2={y2}
-                      stroke={isHighlighted ? "#f59e0b" : "rgba(148, 163, 184, 0.42)"}
-                      strokeWidth={isHighlighted ? 2.4 : 1.5}
+                      stroke={isHighlighted ? "#8b95ff" : "rgba(255, 255, 255, 0.18)"}
+                      strokeWidth={isHighlighted ? 2.2 : 1.4}
                       markerEnd={isHighlighted ? "url(#arrow-active)" : "url(#arrow-default)"}
                     />
-                    {(() => {
-                      const edgeLabelWidth = Math.max(84, edge.relation_type.length * 6.4 + 14);
-                      return (
-                        <rect
-                          x={mx - edgeLabelWidth / 2}
-                          y={my - 10}
-                          width={edgeLabelWidth}
-                          height={18}
-                          rx={6}
-                          fill="#0b0d12"
-                          stroke={isHighlighted ? "#f59e0b" : "rgba(148, 163, 184, 0.25)"}
-                          strokeWidth={1}
-                        />
-                      );
-                    })()}
+                    <rect
+                      x={mx - edgeLabelWidth / 2}
+                      y={my - 10}
+                      width={edgeLabelWidth}
+                      height={18}
+                      rx={6}
+                      fill="#141519"
+                      stroke={isHighlighted ? "rgba(139, 149, 255, 0.55)" : "rgba(255, 255, 255, 0.14)"}
+                      strokeWidth={1}
+                    />
                     <text
                       x={mx}
                       y={my + 3}
                       textAnchor="middle"
                       fontSize="10"
                       fontFamily="JetBrains Mono, monospace"
-                      fill={isHighlighted ? "#fcd34d" : "#a1abc0"}
+                      fill={isHighlighted ? "#ededf0" : "#a1a5b2"}
                     >
                       {edge.relation_type}
                     </text>
@@ -256,27 +250,21 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                     }}
                   >
                     <circle
-                      r={isSelected ? 26 : 22}
+                      r={isSelected ? 25 : 22}
                       fill={palette.fill}
-                      stroke={isSelected ? "#f8fafc" : palette.stroke}
-                      strokeWidth={isSelected ? 3 : 2}
+                      stroke={isSelected ? "#ededf0" : palette.stroke}
+                      strokeWidth={isSelected ? 2.5 : 1.75}
                     />
-                    <text
-                      y={4}
-                      textAnchor="middle"
-                      fontSize="11"
-                      fontWeight="700"
-                      fill="#f8fafc"
-                    >
+                    <text y={4} textAnchor="middle" fontSize="11" fontWeight="700" fill="#ededf0">
                       {initials}
                     </text>
                     <text
                       y={40}
                       textAnchor="middle"
                       fontSize="11.5"
-                      fontWeight="700"
-                      fill="#f8fafc"
-                      stroke="#0b0d12"
+                      fontWeight="600"
+                      fill="#ededf0"
+                      stroke="#0f1013"
                       strokeWidth={4}
                       paintOrder="stroke"
                     >
@@ -287,8 +275,8 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                       textAnchor="middle"
                       fontSize="10"
                       fontFamily="JetBrains Mono, monospace"
-                      fill="#a1abc0"
-                      stroke="#0b0d12"
+                      fill="#6e7382"
+                      stroke="#0f1013"
                       strokeWidth={3}
                       paintOrder="stroke"
                     >
@@ -302,16 +290,16 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
         </div>
       </div>
 
-      <aside className="panel" style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <h3 style={{ margin: 0, fontSize: "1rem", fontFamily: "var(--font-display)" }}>
-          <Info size={16} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
-          Entity &amp; Relationship Inspector
+      <aside className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <h3 className="panel-title">
+          <Info size={15} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
+          Entity Inspector
         </h3>
 
         {selectedEdge ? (
           <div className="citation-card citation-card-active">
-            <div className="scrubber-header" style={{ marginBottom: 6 }}>
-              <span className="pill pill-amber">{selectedEdge.relation_type}</span>
+            <div className="panel-header" style={{ marginBottom: 6 }}>
+              <span className="pill pill-accent">{selectedEdge.relation_type}</span>
               <span className="pill">{selectedEdge.revealed_unit_label}</span>
             </div>
             <p style={{ margin: "0 0 6px", fontWeight: 600 }}>
@@ -326,8 +314,8 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
 
         {selectedEntity ? (
           <div className="citation-card">
-            <div className="scrubber-header" style={{ marginBottom: 6 }}>
-              <strong style={{ fontSize: "1rem" }}>{selectedEntity.canonical_name}</strong>
+            <div className="panel-header" style={{ marginBottom: 6 }}>
+              <strong style={{ fontSize: "0.96rem" }}>{selectedEntity.canonical_name}</strong>
               <span className={`pill ${nodeColors(selectedEntity.entity_type).badgeClass}`}>
                 {selectedEntity.entity_type}
               </span>
@@ -335,7 +323,7 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
             <p className="muted-note" style={{ marginBottom: 8 }}>
               First visible at <strong>{selectedEntity.introduced_unit_label}</strong>
             </p>
-            <p style={{ margin: 0, lineHeight: 1.5, fontSize: "0.86rem" }}>
+            <p style={{ margin: 0, lineHeight: 1.55, fontSize: "0.84rem", color: "var(--text-primary)" }}>
               {selectedEntity.description || "No character bio recorded up to this unit."}
             </p>
           </div>
@@ -362,8 +350,8 @@ export function CharacterGraphPanel({ title, currentUnit }: CharacterGraphPanelP
                   if (e.key === "Enter" || e.key === " ") setSelectedEdgeId(edge.id);
                 }}
               >
-                <div className="scrubber-header" style={{ marginBottom: 4 }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.75rem", color: "#fcd34d" }}>
+                <div className="panel-header" style={{ marginBottom: 4 }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "0.73rem", color: "var(--accent)" }}>
                     {sourceName} &mdash;[{edge.relation_type}]&rarr; {targetName}
                   </span>
                   <span className="pill">{edge.revealed_unit_label}</span>

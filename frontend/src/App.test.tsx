@@ -165,7 +165,7 @@ describe("Spoiled App UI", () => {
     await waitFor(() => {
       expect(screen.getByTestId("cursor-badge")).toHaveTextContent("S01E02");
     });
-    expect(screen.getByText(/1 future unit strictly blocked/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 future unit locked/i)).toBeInTheDocument();
 
     const input = screen.getByLabelText(/ask a spoiler-safe question/i);
     fireEvent.change(input, { target: { value: "What time did the harbor clocks stop?" } });
