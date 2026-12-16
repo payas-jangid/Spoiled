@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Eye, Lock, MessageSquarePlus, Radio, Send, ShieldCheck, Users } from "lucide-react";
 import {
   buildWatchRoomSocketUrl,
   createWatchRoom,
   fetchWatchRooms,
   revealWatchSpoiler,
 } from "../../api/client";
+import { PlusIcon, SendIcon } from "../../components/Icons";
 import type {
   MediaTitle,
   MediaUnit,
@@ -118,9 +118,7 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
           );
         } else if (data.type === "revealed") {
-          setMessages((prev) =>
-            prev.map((m) => (m.id === data.message.id ? data.message : m))
-          );
+          setMessages((prev) => prev.map((m) => (m.id === data.message.id ? data.message : m)));
         }
       } catch {
         // ignore malformed frames
@@ -215,16 +213,10 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
   return (
     <div className="watch-layout">
       <aside className="panel watch-sidebar">
-        <div>
-          <h3 className="panel-title" style={{ marginBottom: 4 }}>
-            <Users size={15} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
-            Rooms
-          </h3>
-          <p className="muted-note">Future reactions stay hidden until unlocked.</p>
-        </div>
+        <h3 className="panel-title">Rooms</h3>
 
         <label className="field-label" htmlFor="watch-viewer-name">
-          Your Display Name
+          Display Name
           <input
             id="watch-viewer-name"
             name="viewerName"
@@ -243,8 +235,8 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
               className={`room-btn ${room.id === selectedRoomId ? "room-btn-active" : ""}`}
               onClick={() => setSelectedRoomId(room.id)}
             >
-              <div style={{ fontWeight: 600, fontSize: "0.86rem" }}>{room.name}</div>
-              <div className="muted-note" style={{ fontFamily: "var(--font-mono)", fontSize: "0.72rem" }}>
+              <div style={{ fontWeight: 600, fontSize: "0.84rem" }}>{room.name}</div>
+              <div className="muted-note" style={{ fontFamily: "var(--font-mono)", fontSize: "0.71rem" }}>
                 #{room.slug}
               </div>
             </button>
@@ -261,8 +253,13 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             value={newRoomName}
             onChange={(e) => setNewRoomName(e.target.value)}
           />
-          <button type="submit" className="btn" disabled={!title || !newRoomName.trim()}>
-            <MessageSquarePlus size={14} />
+          <button
+            type="submit"
+            className="btn"
+            aria-label="Create room"
+            disabled={!title || !newRoomName.trim()}
+          >
+            <PlusIcon size={14} />
           </button>
         </form>
       </aside>
@@ -270,15 +267,14 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
       <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <div className="panel-header" style={{ marginBottom: 0 }}>
           <div>
-            <h2 className="panel-title">{activeRoom ? activeRoom.name : "Select or create a watch room"}</h2>
+            <h2 className="panel-title">{activeRoom ? activeRoom.name : "Select a room"}</h2>
             <p className="muted-note">
-              Viewing at <strong>{currentUnit?.label ?? "—"}</strong> · Spoilers &gt; {currentUnit?.label ?? "—"} hidden
+              Viewing at <strong>{currentUnit?.label ?? "—"}</strong> · Spoilers &gt; {currentUnit?.label ?? "—"} masked
             </p>
           </div>
           <span className={`pill ${wsStatus === "connected" ? "pill-ok" : wsStatus === "disconnected" ? "pill-warn" : ""}`}>
-            <Radio size={12} />
             {wsStatus === "connected"
-              ? "Live WebSocket"
+              ? "Live"
               : wsStatus === "connecting"
                 ? "Connecting..."
                 : "Offline"}
@@ -289,20 +285,17 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
 
         <div className="watch-messages" data-testid="watch-messages-list">
           {messages.length === 0 ? (
-            <p className="muted-note">No messages in this room yet. Start the discussion below!</p>
+            <p className="muted-note">No messages yet. Start the discussion below.</p>
           ) : (
             messages.map((msg) => (
               <div key={msg.id} className={`msg-card ${msg.locked ? "msg-card-locked" : ""}`}>
                 <div className="panel-header" style={{ marginBottom: 6 }}>
                   <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                    <strong style={{ fontSize: "0.88rem" }}>{msg.author}</strong>
-                    <span className="pill">
-                      {msg.locked ? <Lock size={11} /> : <ShieldCheck size={11} />}
-                      Tagged {msg.spoiler_unit_label}
-                    </span>
+                    <strong style={{ fontSize: "0.86rem" }}>{msg.author}</strong>
+                    <span className="pill">{msg.spoiler_unit_label}</span>
                     {msg.revealed ? <span className="pill pill-accent">Revealed</span> : null}
                   </div>
-                  <span className="muted-note" style={{ fontSize: "0.74rem" }}>
+                  <span className="muted-note" style={{ fontSize: "0.73rem" }}>
                     {new Date(msg.created_at).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -316,7 +309,6 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
                       Future spoiler hidden beyond your current episode boundary.
                     </span>
                     <button type="button" className="btn btn-compact" onClick={() => void handleReveal(msg.id)}>
-                      <Eye size={13} />
                       Reveal Spoiler ({msg.spoiler_unit_label})
                     </button>
                   </div>
@@ -334,7 +326,7 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             name="spoilerUnitOrder"
             aria-label="Message spoiler episode tag"
             className="input-field"
-            style={{ flex: "0 0 150px" }}
+            style={{ flex: "0 0 140px" }}
             value={spoilerUnitOrder}
             onChange={(e) => setSpoilerUnitOrder(Number(e.target.value))}
             disabled={units.length === 0}
@@ -350,9 +342,7 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             name="messageBody"
             aria-label="Watch-club message"
             className="input-field"
-            placeholder={
-              activeRoom ? "Post a reaction tagged to an episode/chapter..." : "Select a room first..."
-            }
+            placeholder={activeRoom ? "Write a message..." : "Select a room first..."}
             value={draftBody}
             onChange={(e) => setDraftBody(e.target.value)}
             disabled={!activeRoom || wsStatus !== "connected"}
@@ -362,8 +352,8 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
             className="btn btn-primary"
             disabled={!activeRoom || wsStatus !== "connected" || !draftBody.trim()}
           >
-            <Send size={14} />
             Send
+            <SendIcon size={13} />
           </button>
         </form>
       </div>

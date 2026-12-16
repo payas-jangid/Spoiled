@@ -15,6 +15,7 @@ export default function App() {
   const [units, setUnits] = useState<MediaUnit[]>([]);
   const [selectedUnitOrder, setSelectedUnitOrder] = useState<number | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("qa");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
   const [loadingError, setLoadingError] = useState<string | null>(null);
 
@@ -75,12 +76,14 @@ export default function App() {
   const activeUnit = units.find((u) => u.unit_order === selectedUnitOrder) ?? units[0] ?? null;
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout ${sidebarCollapsed ? "app-layout-collapsed" : ""}`}>
       <Sidebar
         titles={titles}
         selectedSlug={selectedSlug}
         activeTab={activeTab}
         readiness={readiness}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
         onSelectTab={setActiveTab}
         onSelectTitle={(slug) => void handleSelectTitle(slug)}
         onOpenIngest={() => setIngestOpen(true)}

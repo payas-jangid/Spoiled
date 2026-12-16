@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, BookMarked, Send, ShieldAlert, ShieldCheck, Sparkles, Zap } from "lucide-react";
 import { streamAskQuestion } from "../../api/client";
+import { SendIcon } from "../../components/Icons";
 import type { AskResponse, MediaTitle, MediaUnit } from "../../types/api";
 
 interface QaWorkspaceProps {
@@ -19,27 +19,14 @@ function getPromptSuggestions(slug: string | undefined): PromptSuggestion[] {
     return [
       { label: "Harbor clock time", query: "What time did the harbor clocks stop in Signal Bay?" },
       { label: "Brass regulator", query: "Who handed Elena the cracked brass regulator?" },
-      {
-        label: "Future Probe: Who is Mateo?",
-        query: "Who is Mateo?",
-        isSpoilerProbe: true,
-      },
-      {
-        label: "Future Probe: Containment core?",
-        query: "What happened to the containment core?",
-        isSpoilerProbe: true,
-      },
+      { label: "Future probe: Who is Mateo?", query: "Who is Mateo?", isSpoilerProbe: true },
     ];
   }
   if (slug === "study-in-scarlet") {
     return [
       { label: "Where did they live?", query: "Where do Sherlock Holmes and Watson share rooms?" },
-      { label: "What does RACHE mean?", query: "What does the word RACHE written on the wall mean?" },
-      {
-        label: "Future Probe: Jefferson Hope?",
-        query: "Who is Jefferson Hope?",
-        isSpoilerProbe: true,
-      },
+      { label: "Meaning of RACHE", query: "What does the word RACHE written on the wall mean?" },
+      { label: "Future probe: Jefferson Hope?", query: "Who is Jefferson Hope?", isSpoilerProbe: true },
     ];
   }
   return [
@@ -123,17 +110,12 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
       <div className="panel">
         <div className="panel-header">
           <div>
-            <h2 className="panel-title">Spoiler-Safe Q&amp;A</h2>
+            <h2 className="panel-title">Ask Anything</h2>
             <p className="muted-note">
-              Hybrid search strictly bounded up to <strong>{currentUnit?.label ?? "—"}</strong>
+              Answers strictly capped at <strong>{currentUnit?.label ?? "—"}</strong>
             </p>
           </div>
-          {currentUnit ? (
-            <span className="pill">
-              <ShieldCheck size={13} />
-              Gated &le; {currentUnit.label}
-            </span>
-          ) : null}
+          {currentUnit ? <span className="pill">&le; {currentUnit.label}</span> : null}
         </div>
 
         <form
@@ -150,8 +132,8 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
             className="input-field"
             placeholder={
               title && currentUnit
-                ? `Ask anything about ${title.name} up to ${currentUnit.label}...`
-                : "Select a title and unit first..."
+                ? `Ask about ${title.name} up to ${currentUnit.label}...`
+                : "Select a story..."
             }
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -162,8 +144,8 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
             className="btn btn-primary"
             disabled={!title || !currentUnit || !query.trim() || isStreaming}
           >
-            <Send size={14} />
-            {isStreaming ? "Streaming..." : "Ask"}
+            {isStreaming ? "..." : "Ask"}
+            <SendIcon size={13} />
           </button>
         </form>
 
@@ -185,9 +167,7 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
         {error ? (
           <div className="answer-card answer-card-abstained" role="alert">
             <div className="answer-meta">
-              <span className="pill pill-warn">
-                <AlertTriangle size={13} /> Error
-              </span>
+              <span className="pill pill-warn">Error</span>
             </div>
             <p className="answer-text">{error}</p>
           </div>
@@ -197,27 +177,16 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
             data-testid="qa-answer-card"
           >
             <div className="answer-meta">
-              <div style={{ display: "flex", gap: 7, flexWrap: "wrap", alignItems: "center" }}>
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 {isAbstained ? (
-                  <span className="pill pill-warn">
-                    <ShieldAlert size={13} />
-                    No Spoilers Yet (Abstained)
-                  </span>
+                  <span className="pill pill-warn">No Spoilers Yet (Abstained)</span>
                 ) : finalResponse ? (
-                  <span className="pill pill-accent">
-                    <Sparkles size={13} />
-                    Grounded Answer
-                  </span>
+                  <span className="pill pill-accent">Grounded</span>
                 ) : (
                   <span className="pill">Ready</span>
                 )}
 
-                {finalResponse?.cached ? (
-                  <span className="pill">
-                    <Zap size={12} />
-                    Redis Cached
-                  </span>
-                ) : null}
+                {finalResponse?.cached ? <span className="pill">Cached</span> : null}
               </div>
 
               {latencyMs !== null ? (
@@ -231,31 +200,25 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
               <p className="answer-text">{displayedAnswer}</p>
             ) : (
               <p className="muted-note">
-                Ask a question about events up to <strong>{currentUnit?.label ?? "your cursor"}</strong>, or try a{" "}
-                <strong>Future Probe</strong> prompt to verify locked content never leaks.
+                Ask about events so far or click a sample prompt above.
               </p>
             )}
 
             {finalResponse && finalResponse.citations.length > 0 ? (
-              <div>
-                <div className="muted-note" style={{ marginBottom: 7, fontWeight: 500 }}>
-                  Citations (click badge to highlight source passage):
-                </div>
-                <div className="citation-badges">
-                  {finalResponse.citations.map((cit) => (
-                    <button
-                      key={cit.chunk_id}
-                      type="button"
-                      className={`citation-badge ${
-                        selectedChunkId === cit.chunk_id ? "citation-badge-selected" : ""
-                      }`}
-                      onClick={() => setSelectedChunkId(cit.chunk_id)}
-                    >
-                      [{cit.unit_label}]
-                      {cit.scene_ref ? ` · ${cit.scene_ref}` : ""}
-                    </button>
-                  ))}
-                </div>
+              <div className="citation-badges">
+                {finalResponse.citations.map((cit) => (
+                  <button
+                    key={cit.chunk_id}
+                    type="button"
+                    className={`citation-badge ${
+                      selectedChunkId === cit.chunk_id ? "citation-badge-selected" : ""
+                    }`}
+                    onClick={() => setSelectedChunkId(cit.chunk_id)}
+                  >
+                    [{cit.unit_label}]
+                    {cit.scene_ref ? ` · ${cit.scene_ref}` : ""}
+                  </button>
+                ))}
               </div>
             ) : null}
           </div>
@@ -263,12 +226,7 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
       </div>
 
       <aside className="panel citations-drawer" aria-label="Retrieved Story Evidence">
-        <div className="panel-header" style={{ marginBottom: 4 }}>
-          <h3 className="panel-title">
-            <BookMarked size={15} style={{ verticalAlign: "text-bottom", marginRight: 6 }} />
-            Grounded Evidence ({finalResponse?.citations.length ?? 0})
-          </h3>
-        </div>
+        <h3 className="panel-title">Grounded Evidence ({finalResponse?.citations.length ?? 0})</h3>
 
         {finalResponse && finalResponse.citations.length > 0 ? (
           finalResponse.citations.map((cit) => {
@@ -297,10 +255,7 @@ export function QaWorkspace({ title, currentUnit }: QaWorkspaceProps) {
             );
           })
         ) : (
-          <p className="muted-note">
-            Supporting subtitle lines or book paragraphs appear here alongside clickable{" "}
-            <code>[Unit]</code> citations.
-          </p>
+          <p className="muted-note">Matching passages appear here with episode citations.</p>
         )}
       </aside>
     </div>

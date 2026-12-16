@@ -1,5 +1,5 @@
-import { ChevronLeft, ChevronRight, Lock, ShieldCheck } from "lucide-react";
 import type { MediaTitle, MediaUnit } from "../types/api";
+import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
 
 interface ProgressHeaderProps {
   title: MediaTitle | null;
@@ -23,9 +23,7 @@ export function ProgressHeader({
     <header className="progress-header" aria-label="Active Story Progress Boundary">
       <div className="progress-title-meta">
         <h2 className="progress-story-name">{title?.name ?? "Select a Story"}</h2>
-        <span className="progress-story-sub">
-          {title?.description || "Set your current episode or chapter to lock future spoilers."}
-        </span>
+        {title?.description ? <span className="progress-story-sub">{title.description}</span> : null}
       </div>
 
       {units.length > 0 && currentUnit ? (
@@ -34,30 +32,23 @@ export function ProgressHeader({
             <div className="progress-badge-row">
               <span className="cursor-badge" data-testid="cursor-badge">
                 {currentUnit.label}
-                {currentUnit.name ? ` · ${currentUnit.name}` : ""}
               </span>
-              {hiddenCount > 0 ? (
-                <span className="pill">
-                  <Lock size={12} />
-                  {hiddenCount} future {hiddenCount === 1 ? "unit" : "units"} locked
-                </span>
-              ) : (
-                <span className="pill pill-ok">
-                  <ShieldCheck size={12} />
-                  Caught up
-                </span>
-              )}
+              <span className="muted-note" style={{ fontSize: "0.76rem" }}>
+                {hiddenCount > 0
+                  ? `${hiddenCount} future ${hiddenCount === 1 ? "unit" : "units"} locked`
+                  : "Up to date"}
+              </span>
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <button
                 type="button"
                 className="btn btn-compact"
+                aria-label="Previous unit"
                 disabled={currentIndex <= 0}
                 onClick={() => onSelectUnitOrder(units[currentIndex - 1].unit_order)}
               >
-                <ChevronLeft size={14} />
-                Prev
+                <ArrowLeftIcon size={13} />
               </button>
               <select
                 id="progress-unit-select"
@@ -70,40 +61,38 @@ export function ProgressHeader({
                 {units.map((unit, idx) => (
                   <option key={unit.id} value={unit.unit_order}>
                     {unit.label}
-                    {unit.name ? ` — ${unit.name}` : ""}
-                    {idx > currentIndex ? " [Locked]" : ""}
+                    {unit.name ? ` · ${unit.name}` : ""}
+                    {idx > currentIndex ? " (Locked)" : ""}
                   </option>
                 ))}
               </select>
               <button
                 type="button"
                 className="btn btn-compact"
+                aria-label="Next unit"
                 disabled={currentIndex < 0 || currentIndex >= units.length - 1}
                 onClick={() => onSelectUnitOrder(units[currentIndex + 1].unit_order)}
               >
-                Next
-                <ChevronRight size={14} />
+                <ArrowRightIcon size={13} />
               </button>
             </div>
           </div>
 
-          <div className="slider-row">
-            <input
-              id="progress-slider"
-              name="progressSlider"
-              aria-label="Progress scrubber"
-              className="slider-input"
-              type="range"
-              min={0}
-              max={units.length - 1}
-              value={Math.max(0, currentIndex)}
-              onChange={(e) => {
-                const idx = Number(e.target.value);
-                const target = units[idx];
-                if (target) onSelectUnitOrder(target.unit_order);
-              }}
-            />
-          </div>
+          <input
+            id="progress-slider"
+            name="progressSlider"
+            aria-label="Progress scrubber"
+            className="slider-input"
+            type="range"
+            min={0}
+            max={units.length - 1}
+            value={Math.max(0, currentIndex)}
+            onChange={(e) => {
+              const idx = Number(e.target.value);
+              const target = units[idx];
+              if (target) onSelectUnitOrder(target.unit_order);
+            }}
+          />
         </div>
       ) : null}
     </header>
