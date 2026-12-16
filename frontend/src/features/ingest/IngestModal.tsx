@@ -26,6 +26,7 @@ export function IngestModal({
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(4);
   const [chapter, setChapter] = useState(6);
+  const [minutes, setMinutes] = useState(30);
   const [unitName, setUnitName] = useState("");
   const [sourceType, setSourceType] = useState("markdown");
   const [rawContent, setRawContent] = useState("");
@@ -36,10 +37,13 @@ export function IngestModal({
   if (!open) return null;
 
   const isEpisodic = mediaType === "tv_show" || mediaType === "anime";
-  const unitOrder = isEpisodic ? season * 10000 + episode : chapter;
-  const unitLabel = isEpisodic
-    ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
-    : `Ch. ${chapter}`;
+  const isMovie = mediaType === "movie";
+  const unitOrder = isMovie ? minutes : isEpisodic ? season * 10000 + episode : chapter;
+  const unitLabel = isMovie
+    ? `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}:00`
+    : isEpisodic
+      ? `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`
+      : `Ch. ${chapter}`;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -101,6 +105,7 @@ export function IngestModal({
               >
                 <option value="tv_show">TV Show</option>
                 <option value="anime">Anime</option>
+                <option value="movie">Movie</option>
                 <option value="book">Book</option>
                 <option value="manga">Manga</option>
               </select>
@@ -142,6 +147,17 @@ export function IngestModal({
                 />
               </label>
             </div>
+          ) : isMovie ? (
+            <label className="field-label">
+              Runtime Checkpoint (minutes)
+              <input
+                type="number"
+                min={1}
+                className="input-field"
+                value={minutes}
+                onChange={(e) => setMinutes(Number(e.target.value))}
+              />
+            </label>
           ) : (
             <label className="field-label">
               Chapter Number

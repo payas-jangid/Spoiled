@@ -1,3 +1,4 @@
+import { getMetricsUrl } from "../api/client";
 import type { MediaTitle, ReadinessStatus } from "../types/api";
 import {
   AskIcon,
@@ -7,10 +8,12 @@ import {
   PlusIcon,
   RoomsIcon,
   SidebarToggleIcon,
+  SimilarIcon,
   SpoiledLogo,
+  TriviaIcon,
 } from "./Icons";
 
-export type WorkspaceTab = "qa" | "graph" | "watch";
+export type WorkspaceTab = "qa" | "graph" | "watch" | "trivia" | "similar";
 
 interface SidebarProps {
   titles: MediaTitle[];
@@ -113,6 +116,30 @@ export function Sidebar({
             <RoomsIcon size={16} />
             {!collapsed ? <span>Watch-Club</span> : null}
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-label="Trivia"
+            aria-selected={activeTab === "trivia"}
+            title="Trivia"
+            className={`nav-item ${activeTab === "trivia" ? "nav-item-active" : ""}`}
+            onClick={() => onSelectTab("trivia")}
+          >
+            <TriviaIcon size={16} />
+            {!collapsed ? <span>Trivia</span> : null}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-label="Similar Titles"
+            aria-selected={activeTab === "similar"}
+            title="Similar Titles"
+            className={`nav-item ${activeTab === "similar" ? "nav-item-active" : ""}`}
+            onClick={() => onSelectTab("similar")}
+          >
+            <SimilarIcon size={16} />
+            {!collapsed ? <span>Similar</span> : null}
+          </button>
         </div>
       </nav>
 
@@ -185,7 +212,7 @@ export function Sidebar({
           <a
             className="btn-ghost"
             style={{ padding: "2px 6px", fontSize: "0.74rem" }}
-            href="/metrics"
+            href={getMetricsUrl()}
             target="_blank"
             rel="noreferrer"
           >
