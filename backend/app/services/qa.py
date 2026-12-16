@@ -33,10 +33,10 @@ def _normalize_query(query: str) -> str:
     return " ".join(query.lower().split())
 
 
-def build_qa_cache_key(title_id: UUID, unit_order: int, query: str) -> str:
+def build_qa_cache_key(title_slug: str, unit_order: int, query: str) -> str:
     """Build a progress-isolated Redis cache key for Q&A responses."""
     digest = hashlib.sha256(_normalize_query(query).encode()).hexdigest()[:24]
-    return f"spoiled:qa:v1:{title_id}:{unit_order}:{digest}"
+    return f"spoiled:qa:v1:{title_slug}:{unit_order}:{digest}"
 
 
 def _serialize_answer(response: AnswerResponse) -> str:
@@ -139,23 +139,34 @@ class AnswerService:
         query: str,
         cursor: ProgressCursor,
         top_k: int,
-    ) -> tuple[str, str, list[RetrievedChunk], AnswerResponse | None]:
+    ) -> tuple[str, ProgressCursor, str, list[RetrievedChunk], AnswerResponse | None]:
+        cache_key = build_qa_cache_key(slug, cursor.unit_order, query)
+        cached_raw = await self._cache.get(cache_key)
+        if cached_raw is not None:
+            cached = _deserialize_answer(cached_raw)
+            return slug, cursor, cache_key, [], cached
+
         title = await self._title_repo.get_title_by_slug(slug)
         if title is None:
             raise NotFoundError(f"Title '{slug}' not found")
 
-        cache_key = build_qa_cache_key(title.id, cursor.unit_order, query)
-        cached_raw = await self._cache.get(cache_key)
-        if cached_raw is not None:
-            return title.name, cache_key, [], _deserialize_answer(cached_raw)
+        resolved_cursor = cursor
+        if cursor.label == f"Unit {cursor.unit_order}":
+            units = await self._title_repo.list_units(title.id)
+            matching = next((u for u in units if u.unit_order == cursor.unit_order), None)
+            if matching is not None:
+                resolved_cursor = ProgressCursor(
+                    unit_order=cursor.unit_order,
+                    label=matching.label,
+                )
 
         chunks = await self._retrieval.retrieve(
             title_id=title.id,
             query=query,
-            cursor=cursor,
+            cursor=resolved_cursor,
             top_k=top_k,
         )
-        return title.name, cache_key, chunks, None
+        return title.name, resolved_cursor, cache_key, chunks, None
 
     def _abstention_response(self, slug: str, cursor: ProgressCursor) -> AnswerResponse:
         return AnswerResponse(
@@ -180,7 +191,7 @@ class AnswerService:
         top_k: int = 5,
     ) -> AnswerResponse:
         """Generate a complete grounded, spoiler-safe answer."""
-        title_name, cache_key, chunks, cached_resp = await self._resolve_context(
+        title_name, resolved_cursor, cache_key, chunks, cached_resp = await self._resolve_context(
             slug, query, cursor, top_k
         )
         if cached_resp is not None:
@@ -188,14 +199,14 @@ class AnswerService:
             return cached_resp
 
         if not chunks:
-            response = self._abstention_response(slug, cursor)
+            response = self._abstention_response(slug, resolved_cursor)
             await self._cache.set(cache_key, _serialize_answer(response), self._cache_ttl_seconds)
             self._metrics.record_qa_outcome("abstained")
             return response
 
         system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
             title_name=title_name,
-            cursor_label=cursor.label,
+            cursor_label=resolved_cursor.label,
         )
         user_prompt = _format_user_prompt(query, chunks)
         try:
@@ -206,8 +217,8 @@ class AnswerService:
 
         response = AnswerResponse(
             title_slug=slug,
-            cursor_label=cursor.label,
-            cursor_unit_order=cursor.unit_order,
+            cursor_label=resolved_cursor.label,
+            cursor_unit_order=resolved_cursor.unit_order,
             answer=answer_text,
             abstained=False,
             cached=False,
@@ -227,7 +238,7 @@ class AnswerService:
     ) -> AsyncIterator[AnswerStreamEvent]:
         """Stream tokens followed by verified citation metadata and done signal."""
         start = time.perf_counter()
-        title_name, cache_key, chunks, cached_resp = await self._resolve_context(
+        title_name, resolved_cursor, cache_key, chunks, cached_resp = await self._resolve_context(
             slug, query, cursor, top_k
         )
         if cached_resp is not None:
@@ -245,7 +256,7 @@ class AnswerService:
             return
 
         if not chunks:
-            abstained_resp = self._abstention_response(slug, cursor)
+            abstained_resp = self._abstention_response(slug, resolved_cursor)
             await self._cache.set(
                 cache_key, _serialize_answer(abstained_resp), self._cache_ttl_seconds
             )
@@ -258,7 +269,7 @@ class AnswerService:
 
         system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
             title_name=title_name,
-            cursor_label=cursor.label,
+            cursor_label=resolved_cursor.label,
         )
         user_prompt = _format_user_prompt(query, chunks)
         collected: list[str] = []
@@ -276,8 +287,8 @@ class AnswerService:
 
         response = AnswerResponse(
             title_slug=slug,
-            cursor_label=cursor.label,
-            cursor_unit_order=cursor.unit_order,
+            cursor_label=resolved_cursor.label,
+            cursor_unit_order=resolved_cursor.unit_order,
             answer="".join(collected),
             abstained=False,
             cached=False,

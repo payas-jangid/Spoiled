@@ -9,8 +9,8 @@ from pydantic import BaseModel, Field
 
 from app.api.routes.cursor import resolve_progress_cursor
 from app.container import get_answer_service, get_title_repository
-from app.domain.errors import NotFoundError
-from app.domain.models import AnswerResponse
+from app.domain.errors import InvalidProgressError, NotFoundError
+from app.domain.models import AnswerResponse, ProgressCursor
 from app.domain.ports import TitleRepository
 from app.services.qa import AnswerService
 
@@ -87,14 +87,22 @@ async def ask_question(
     answer_service: AnswerService = Depends(get_answer_service),
 ) -> StreamingResponse | AskResponseDTO:
     """Answer a question strictly within the user's progress cursor (SSE or JSON)."""
-    cursor = await resolve_progress_cursor(slug, body.unit_order, body.unit_label, title_repo)
-
     if not body.stream:
         try:
-            response = await answer_service.ask(slug, body.query, cursor, top_k=body.top_k)
+            provisional_cursor = ProgressCursor(
+                unit_order=body.unit_order,
+                label=body.unit_label or f"Unit {body.unit_order}",
+            )
+            response = await answer_service.ask(
+                slug, body.query, provisional_cursor, top_k=body.top_k
+            )
+        except InvalidProgressError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
         except NotFoundError as exc:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
         return _to_dto(response)
+
+    cursor = await resolve_progress_cursor(slug, body.unit_order, body.unit_label, title_repo)
 
     async def _event_stream() -> AsyncIterator[str]:
         async for event in answer_service.stream_ask(

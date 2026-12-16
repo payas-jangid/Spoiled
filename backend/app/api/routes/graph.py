@@ -3,7 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
-from app.api.routes.cursor import resolve_progress_cursor
+from app.api.routes.cursor import resolve_progress_cursor, resolve_title_and_cursor
 from app.container import get_graph_service, get_title_repository
 from app.domain.errors import ExternalDependencyError, NotFoundError
 from app.domain.ports import TitleRepository
@@ -74,9 +74,9 @@ async def get_character_graph(
     graph_service: GraphService = Depends(get_graph_service),
 ) -> GraphResponseDTO:
     """Return entities and relationships revealed up to unit_order."""
-    cursor = await resolve_progress_cursor(slug, unit_order, unit_label, title_repo)
+    title, cursor = await resolve_title_and_cursor(slug, unit_order, unit_label, title_repo)
     try:
-        graph = await graph_service.get_graph(slug, cursor)
+        graph = await graph_service.get_graph(slug, cursor, resolved_title=title)
     except NotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 

@@ -97,7 +97,7 @@ async def test_end_to_end_hybrid_rag_cache_and_zero_spoiler_boundary() -> None:
 
         # 1. Early question on Julian returns S01E01 watchmaker facts and hides Mateo.
         q_julian = "Who is Julian?"
-        created_cache_keys.append(build_qa_cache_key(title.id, s1_cursor.unit_order, q_julian))
+        created_cache_keys.append(build_qa_cache_key(slug, s1_cursor.unit_order, q_julian))
         first = await qa.ask(slug, q_julian, s1_cursor)
         assert first.abstained is False
         assert first.cached is False
@@ -112,14 +112,14 @@ async def test_end_to_end_hybrid_rag_cache_and_zero_spoiler_boundary() -> None:
 
         # 3. Query purely about S02E01 twist at S01E03 must abstain and never leak reactor sabotage.
         q_sabotage = "Who sabotaged the reactor?"
-        created_cache_keys.append(build_qa_cache_key(title.id, s1_cursor.unit_order, q_sabotage))
+        created_cache_keys.append(build_qa_cache_key(slug, s1_cursor.unit_order, q_sabotage))
         early_sabotage = await qa.ask(slug, q_sabotage, s1_cursor)
         assert early_sabotage.abstained is True
         assert early_sabotage.citations == ()
         assert "sabotaged" not in early_sabotage.answer.lower()
 
         # 4. Same sabotage question at S02E01 unlocks the answer cleanly.
-        created_cache_keys.append(build_qa_cache_key(title.id, s2_cursor.unit_order, q_sabotage))
+        created_cache_keys.append(build_qa_cache_key(slug, s2_cursor.unit_order, q_sabotage))
         unlocked_sabotage = await qa.ask(slug, q_sabotage, s2_cursor)
         assert unlocked_sabotage.abstained is False
         assert unlocked_sabotage.cached is False
