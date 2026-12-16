@@ -334,3 +334,106 @@ class GraphIngestResult:
     unit_label: str
     entities_upserted: int
     relations_upserted: int
+
+
+@dataclass(frozen=True, slots=True)
+class WatchRoom:
+    """A spoiler-safe discussion room scoped to a MediaTitle."""
+
+    title_id: UUID
+    slug: str
+    name: str
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass(frozen=True, slots=True)
+class ViewerWatchMessage:
+    """Viewer-projected watch-club message with future spoiler bodies redacted."""
+
+    id: UUID
+    room_id: UUID
+    author: str
+    spoiler_unit_order: int
+    spoiler_unit_label: str
+    locked: bool
+    body: str | None
+    revealed: bool
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class WatchMessage:
+    """Persisted watch-club message pinned to the poster's spoiler_unit_order."""
+
+    room_id: UUID
+    title_id: UUID
+    author: str
+    body: str
+    spoiler_unit_order: int
+    spoiler_unit_label: str
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        if self.spoiler_unit_order < 1:
+            raise InvalidProgressError("spoiler_unit_order must be >= 1")
+        if not self.author.strip():
+            raise InvalidProgressError("author must not be empty")
+        if not self.body.strip():
+            raise InvalidProgressError("body must not be empty")
+
+    def for_viewer(
+        self,
+        cursor: ProgressCursor,
+        revealed_ids: set[UUID] | None = None,
+    ) -> ViewerWatchMessage:
+        """Project message for a viewer, redacting body when spoiler exceeds cursor."""
+        if cursor.allows(self.spoiler_unit_order):
+            return ViewerWatchMessage(
+                id=self.id,
+                room_id=self.room_id,
+                author=self.author,
+                spoiler_unit_order=self.spoiler_unit_order,
+                spoiler_unit_label=self.spoiler_unit_label,
+                locked=False,
+                body=self.body,
+                revealed=False,
+                created_at=self.created_at,
+            )
+        if revealed_ids and self.id in revealed_ids:
+            return ViewerWatchMessage(
+                id=self.id,
+                room_id=self.room_id,
+                author=self.author,
+                spoiler_unit_order=self.spoiler_unit_order,
+                spoiler_unit_label=self.spoiler_unit_label,
+                locked=False,
+                body=self.body,
+                revealed=True,
+                created_at=self.created_at,
+            )
+        return ViewerWatchMessage(
+            id=self.id,
+            room_id=self.room_id,
+            author=self.author,
+            spoiler_unit_order=self.spoiler_unit_order,
+            spoiler_unit_label=self.spoiler_unit_label,
+            locked=True,
+            body=None,
+            revealed=False,
+            created_at=self.created_at,
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class SpoilerRevealLog:
+    """Audit record when a viewer explicitly unlocks a future-episode message."""
+
+    room_id: UUID
+    message_id: UUID
+    viewer_id: str
+    viewer_unit_order: int
+    message_unit_order: int
+    id: UUID = field(default_factory=uuid4)
+    revealed_at: datetime = field(default_factory=lambda: datetime.now(UTC))

@@ -3,9 +3,11 @@
 from functools import lru_cache
 
 import redis.asyncio as redis
-from fastapi import Depends, Request
+from fastapi import Depends
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+from starlette.requests import HTTPConnection
 
+from app.adapters.cache.event_bus import InMemoryEventBus, RedisPubSubEventBus
 from app.adapters.cache.probes import RedisProbe
 from app.adapters.cache.redis_cache import RedisCacheStore
 from app.adapters.cache.streams import RedisIngestionQueue
@@ -13,6 +15,7 @@ from app.adapters.db.graph_repository import PostgresGraphRepository
 from app.adapters.db.probes import PostgresProbe
 from app.adapters.db.repositories import PostgresChunkRepository, PostgresTitleRepository
 from app.adapters.db.session import build_engine, build_session_factory
+from app.adapters.db.watch_club_repository import PostgresWatchClubRepository
 from app.adapters.embeddings.factory import build_embedding_provider
 from app.adapters.ingest.registry import default_source_adapters
 from app.adapters.llm.factory import build_llm_provider
@@ -23,18 +26,21 @@ from app.domain.ports import (
     CacheStore,
     ChunkRepository,
     EmbeddingProvider,
+    EventBus,
     GraphExtractor,
     GraphRepository,
     IngestionQueue,
     LLMProvider,
     RerankerProvider,
     TitleRepository,
+    WatchClubRepository,
 )
 from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
 from app.services.qa import AnswerService
 from app.services.retrieval import RetrievalService
+from app.services.watch_club import WatchClubService
 
 
 def get_readiness_service(settings: Settings = Depends(get_settings)) -> ReadinessService:
@@ -47,28 +53,28 @@ def get_readiness_service(settings: Settings = Depends(get_settings)) -> Readine
 
 
 def get_session_factory(
-    request: Request,
+    conn: HTTPConnection,
     settings: Settings = Depends(get_settings),
 ) -> async_sessionmaker[AsyncSession]:
     """Return the shared async SQLAlchemy session factory."""
-    factory = getattr(request.app.state, "session_factory", None)
+    factory = getattr(conn.app.state, "session_factory", None)
     if factory is None:
         engine = build_engine(settings.database_url)
         factory = build_session_factory(engine)
-        request.app.state.db_engine = engine
-        request.app.state.session_factory = factory
+        conn.app.state.db_engine = engine
+        conn.app.state.session_factory = factory
     return factory
 
 
 def get_redis_client(
-    request: Request,
+    conn: HTTPConnection,
     settings: Settings = Depends(get_settings),
 ) -> redis.Redis:
     """Return the shared async Redis client."""
-    client = getattr(request.app.state, "redis_client", None)
+    client = getattr(conn.app.state, "redis_client", None)
     if client is None:
         client = redis.from_url(settings.redis_url)
-        request.app.state.redis_client = client
+        conn.app.state.redis_client = client
     return client
 
 
@@ -217,4 +223,40 @@ def get_graph_service(
         title_repo=title_repo,
         graph_repo=graph_repo,
         extractor=extractor,
+    )
+
+
+def get_watch_club_repository(
+    session_factory: async_sessionmaker[AsyncSession] = Depends(get_session_factory),
+) -> WatchClubRepository:
+    """Provide the PostgreSQL WatchClubRepository adapter."""
+    return PostgresWatchClubRepository(session_factory)
+
+
+def get_event_bus(
+    conn: HTTPConnection,
+    settings: Settings = Depends(get_settings),
+) -> EventBus:
+    """Provide the configured EventBus (Redis Pub/Sub or in-memory fallback)."""
+    bus = getattr(conn.app.state, "event_bus", None)
+    if bus is not None:
+        return bus
+    if settings.app_env == "test":
+        bus = InMemoryEventBus()
+    else:
+        bus = RedisPubSubEventBus(client=get_redis_client(conn, settings))
+    conn.app.state.event_bus = bus
+    return bus
+
+
+def get_watch_club_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    room_repo: WatchClubRepository = Depends(get_watch_club_repository),
+    event_bus: EventBus = Depends(get_event_bus),
+) -> WatchClubService:
+    """Assemble the spoiler-safe WatchClubService."""
+    return WatchClubService(
+        title_repo=title_repo,
+        room_repo=room_repo,
+        event_bus=event_bus,
     )

@@ -126,10 +126,10 @@ Before writing feature code, every contributor/module must follow these rules so
 
 ### Phase 5 — Real-Time Spoiler-Safe Watch-Club Rooms
 **Objective:** Enable live group watch/reading discussions where people at different episodes never spoil each other.
-- [ ] Watch-club room & message models (`room_id`, `spoiler_unit_order`, `author`, `body`, `created_at`)
-- [ ] `EventBus` port (`InMemoryEventBus` fallback + `RedisPubSubEventBus` for multi-worker scaling)
-- [ ] WebSocket room handler accepting viewer's `current_unit_order`: streams matching messages live and masks/locks messages tagged `> viewer_unit_order`
-- [ ] REST history catch-up endpoint + explicit "Reveal Spoiler" audit/toggle support
+- [x] Watch-club room & message models (`room_id`, `spoiler_unit_order`, `author`, `body`, `created_at`)
+- [x] `EventBus` port (`InMemoryEventBus` fallback + `RedisPubSubEventBus` for multi-worker scaling)
+- [x] WebSocket room handler accepting viewer's `current_unit_order`: streams matching messages live and masks/locks messages tagged `> viewer_unit_order`
+- [x] REST history catch-up endpoint + explicit "Reveal Spoiler" audit/toggle support
 
 ### Phase 6 — Anti-Spoiler Eval Harness, Observability & Load Benchmarks
 **Objective:** Measure retrieval quality, guarantee 0% spoiler leakage, and benchmark backend latency under load.

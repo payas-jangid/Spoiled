@@ -14,8 +14,11 @@ from app.domain.models import (
     ParsedSegment,
     QueuedIngestionMessage,
     RetrievedChunk,
+    SpoilerRevealLog,
     StoryChunk,
     StoryEntity,
+    WatchMessage,
+    WatchRoom,
 )
 
 
@@ -217,4 +220,52 @@ class GraphExtractor(Protocol):
         raw_content: str,
     ) -> ExtractedGraphPayload:
         """Extract validated entities and relationships from story text."""
+        ...
+
+
+class WatchClubRepository(Protocol):
+    """Persistence port for watch-club rooms, messages, and spoiler reveal audits."""
+
+    async def create_or_get_room(self, room: WatchRoom) -> WatchRoom:
+        """Create a room or return existing room for (title_id, slug)."""
+        ...
+
+    async def get_room(self, room_id: UUID) -> WatchRoom | None:
+        """Fetch a watch-club room by ID."""
+        ...
+
+    async def list_rooms(self, title_id: UUID) -> list[WatchRoom]:
+        """List all watch-club rooms belonging to a title."""
+        ...
+
+    async def save_message(self, message: WatchMessage) -> WatchMessage:
+        """Persist a new watch-club message."""
+        ...
+
+    async def get_message(self, room_id: UUID, message_id: UUID) -> WatchMessage | None:
+        """Fetch a specific message inside a room."""
+        ...
+
+    async def list_messages(self, room_id: UUID, limit: int = 50) -> list[WatchMessage]:
+        """List recent room messages ordered chronologically."""
+        ...
+
+    async def record_reveal(self, reveal: SpoilerRevealLog) -> SpoilerRevealLog:
+        """Persist an audit entry for an explicit spoiler reveal."""
+        ...
+
+    async def list_revealed_message_ids(self, room_id: UUID, viewer_id: str) -> set[UUID]:
+        """Return message IDs explicitly revealed by viewer_id inside room_id."""
+        ...
+
+
+class EventBus(Protocol):
+    """Pub/Sub port for real-time watch-club fan-out across workers."""
+
+    async def publish(self, channel: str, payload: str) -> None:
+        """Publish an event payload onto a channel."""
+        ...
+
+    def subscribe(self, channel: str) -> AsyncIterator[str]:
+        """Subscribe to payloads published on a channel."""
         ...

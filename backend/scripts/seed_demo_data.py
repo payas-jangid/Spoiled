@@ -4,9 +4,11 @@ import asyncio
 import json
 from pathlib import Path
 
+from app.adapters.cache.event_bus import InMemoryEventBus
 from app.adapters.db.graph_repository import PostgresGraphRepository
 from app.adapters.db.repositories import PostgresChunkRepository, PostgresTitleRepository
 from app.adapters.db.session import build_engine, build_session_factory
+from app.adapters.db.watch_club_repository import PostgresWatchClubRepository
 from app.adapters.embeddings.factory import build_embedding_provider
 from app.adapters.ingest.registry import default_source_adapters
 from app.adapters.llm.factory import build_llm_provider
@@ -22,6 +24,7 @@ from app.domain.models import (
 )
 from app.services.graph import GraphService
 from app.services.ingestion import IngestionService
+from app.services.watch_club import WatchClubService
 
 DEMO_DIR = Path(__file__).resolve().parents[1] / "data" / "demo"
 DEMO_DATA_PATH = DEMO_DIR / "sample_catalog.json"
@@ -45,6 +48,12 @@ async def seed_demo_catalog() -> None:
         title_repo=title_repo,
         graph_repo=PostgresGraphRepository(session_factory),
         extractor=LLMGraphExtractor(build_llm_provider(settings)),
+    )
+    watch_room_repo = PostgresWatchClubRepository(session_factory)
+    watch_service = WatchClubService(
+        title_repo=title_repo,
+        room_repo=watch_room_repo,
+        event_bus=InMemoryEventBus(),
     )
 
     catalog = json.loads(DEMO_DATA_PATH.read_text(encoding="utf-8"))
@@ -106,6 +115,58 @@ async def seed_demo_catalog() -> None:
                     f"[graph {slug} {g_res.unit_label}] "
                     f"entities={g_res.entities_upserted} relations={g_res.relations_upserted}"
                 )
+
+        starter_rooms = [
+            (
+                "clockwork-paradox",
+                "signal-bay-watch",
+                "Signal Bay Watch Party",
+                [
+                    (
+                        "Aarav",
+                        "That frozen 04:17 harbor clock opening hooked me immediately.",
+                        ProgressCursor.from_episode(1, 1),
+                    ),
+                    (
+                        "Diya",
+                        "Wait—Dr. Aris Thorne claiming he sealed the tunnel "
+                        "for safety feels shady.",
+                        ProgressCursor.from_episode(1, 3),
+                    ),
+                    (
+                        "Rohan",
+                        "Mind blown that Julian was actually Elena's brother Mateo all along!",
+                        ProgressCursor.from_episode(2, 1),
+                    ),
+                ],
+            ),
+            (
+                "study-in-scarlet",
+                "baker-street-club",
+                "221B Reading Club",
+                [
+                    (
+                        "Meera",
+                        "Holmes deducing RACHE means revenge instead of Rachel is classic.",
+                        ProgressCursor.from_chapter(3),
+                    ),
+                    (
+                        "Kabir",
+                        "Jefferson Hope's two-pill trap confession in Chapter 5 was wild!",
+                        ProgressCursor.from_chapter(5),
+                    ),
+                ],
+            ),
+        ]
+        for slug, room_slug, room_name, starter_msgs in starter_rooms:
+            room = await watch_service.create_room(slug, room_slug, room_name)
+            existing_msgs = await watch_room_repo.list_messages(room.id, limit=1)
+            if not existing_msgs:
+                for author, body, cursor in starter_msgs:
+                    await watch_service.post_message(room.id, author, body, cursor)
+                print(f"[watch {slug} {room_slug}] seeded={len(starter_msgs)}")
+            else:
+                print(f"[watch {slug} {room_slug}] seeded=0 (already populated)")
     finally:
         await engine.dispose()
 

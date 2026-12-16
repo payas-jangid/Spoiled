@@ -71,4 +71,4 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 
 ## Project Status
 
-**Phase 4 (Progress-Gated Character & Relationship Graph)** complete — `story_entities` and `entity_relations` Alembic migration (`0002`), Pydantic-validated LLM extraction, `valid_until` expiry + `LEAST` introduction tracking, and `/graph` API endpoints are tested and seeded. Next up: **Phase 5 (Real-Time Spoiler-Safe Watch-Club Rooms)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
+**Phase 5 (Real-Time Spoiler-Safe Watch-Club Rooms)** complete — `watch_rooms`, `watch_messages`, and `spoiler_reveal_audit` migration (`0003`), `RedisPubSubEventBus`, live WebSocket spoiler masking + progress upgrades, and REST catch-up/reveal endpoints are implemented and tested. Next up: **Phase 6 (Anti-Spoiler Eval Harness, Observability & Load Benchmarks)**. See [PLAN.md](./PLAN.md) for the full phased roadmap.
