@@ -1,0 +1,233 @@
+import type {
+  AskResponse,
+  IngestSyncResponse,
+  IngestUnitPayload,
+  MediaTitle,
+  MediaUnit,
+  ReadinessStatus,
+  StoryGraph,
+  ViewerWatchMessage,
+  WatchRoom,
+} from "../types/api";
+
+const API_BASE = "/api/v1";
+
+async function parseJson<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let detail = `Request failed with status ${response.status}`;
+    try {
+      const payload = (await response.json()) as { detail?: string };
+      if (payload?.detail) detail = payload.detail;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+    throw new Error(detail);
+  }
+  return (await response.json()) as T;
+}
+
+export async function fetchReadiness(): Promise<ReadinessStatus> {
+  const response = await fetch("/ready");
+  if (!response.ok && response.status !== 503) {
+    throw new Error(`Readiness probe failed (${response.status})`);
+  }
+  return (await response.json()) as ReadinessStatus;
+}
+
+export async function fetchTitles(): Promise<MediaTitle[]> {
+  const response = await fetch(`${API_BASE}/titles`);
+  return parseJson<MediaTitle[]>(response);
+}
+
+export async function fetchTitleUnits(slug: string): Promise<MediaUnit[]> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/units`);
+  return parseJson<MediaUnit[]>(response);
+}
+
+export async function ingestTitleUnit(
+  slug: string,
+  payload: IngestUnitPayload
+): Promise<IngestSyncResponse> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/ingest`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...payload, async_mode: false }),
+  });
+  return parseJson<IngestSyncResponse>(response);
+}
+
+export interface StreamAskParams {
+  slug: string;
+  query: string;
+  unitOrder: number;
+  unitLabel: string;
+  topK?: number;
+  signal?: AbortSignal;
+  onToken: (token: string) => void;
+  onCitations: (response: AskResponse) => void;
+  onDone?: () => void;
+}
+
+export function parseSseFrame(
+  rawFrame: string
+): { eventName: string; data: Record<string, unknown> } | null {
+  const lines = rawFrame.split(/\r?\n/);
+  let eventName = "message";
+  const dataLines: string[] = [];
+
+  for (const line of lines) {
+    if (line.startsWith("event:")) {
+      eventName = line.slice(6).trim();
+    } else if (line.startsWith("data:")) {
+      dataLines.push(line.slice(5).trim());
+    }
+  }
+
+  if (dataLines.length === 0) return null;
+  try {
+    const data = JSON.parse(dataLines.join("\n")) as Record<string, unknown>;
+    return { eventName, data };
+  } catch {
+    return null;
+  }
+}
+
+export async function streamAskQuestion({
+  slug,
+  query,
+  unitOrder,
+  unitLabel,
+  topK = 5,
+  signal,
+  onToken,
+  onCitations,
+  onDone,
+}: StreamAskParams): Promise<void> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/ask`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
+      query,
+      unit_order: unitOrder,
+      unit_label: unitLabel,
+      top_k: topK,
+      stream: true,
+    }),
+  });
+
+  if (!response.ok) {
+    await parseJson(response);
+  }
+  if (!response.body) {
+    throw new Error("Streaming response body unavailable.");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    const frames = buffer.split(/\r?\n\r?\n/);
+    buffer = frames.pop() ?? "";
+
+    for (const frame of frames) {
+      if (!frame.trim()) continue;
+      const parsed = parseSseFrame(frame);
+      if (!parsed) continue;
+
+      if (parsed.eventName === "token" && typeof parsed.data.token === "string") {
+        onToken(parsed.data.token);
+      } else if (parsed.eventName === "citations") {
+        onCitations(parsed.data as unknown as AskResponse);
+      } else if (parsed.eventName === "done") {
+        onDone?.();
+      }
+    }
+  }
+
+  if (buffer.trim()) {
+    const parsed = parseSseFrame(buffer);
+    if (parsed?.eventName === "citations") {
+      onCitations(parsed.data as unknown as AskResponse);
+    } else if (parsed?.eventName === "done") {
+      onDone?.();
+    }
+  }
+}
+
+export async function fetchCharacterGraph(
+  slug: string,
+  unitOrder: number,
+  unitLabel?: string
+): Promise<StoryGraph> {
+  const params = new URLSearchParams({ unit_order: String(unitOrder) });
+  if (unitLabel) params.set("unit_label", unitLabel);
+  const response = await fetch(
+    `${API_BASE}/titles/${encodeURIComponent(slug)}/graph?${params.toString()}`
+  );
+  return parseJson<StoryGraph>(response);
+}
+
+export async function fetchWatchRooms(slug: string): Promise<WatchRoom[]> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/rooms`);
+  return parseJson<WatchRoom[]>(response);
+}
+
+export async function createWatchRoom(
+  slug: string,
+  roomSlug: string,
+  name: string
+): Promise<WatchRoom> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/rooms`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ room_slug: roomSlug, name }),
+  });
+  return parseJson<WatchRoom>(response);
+}
+
+export async function revealWatchSpoiler(
+  roomId: string,
+  messageId: string,
+  viewerId: string,
+  viewerUnitOrder: number,
+  viewerUnitLabel: string
+): Promise<ViewerWatchMessage> {
+  const response = await fetch(
+    `${API_BASE}/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(
+      messageId
+    )}/reveal`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        viewer_id: viewerId,
+        viewer_unit_order: viewerUnitOrder,
+        viewer_unit_label: viewerUnitLabel,
+      }),
+    }
+  );
+  return parseJson<ViewerWatchMessage>(response);
+}
+
+export function buildWatchRoomSocketUrl(
+  roomId: string,
+  unitOrder: number,
+  unitLabel: string,
+  viewerId: string
+): string {
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  const params = new URLSearchParams({
+    unit_order: String(unitOrder),
+    unit_label: unitLabel,
+    viewer_id: viewerId,
+  });
+  return `${protocol}//${window.location.host}${API_BASE}/ws/rooms/${encodeURIComponent(
+    roomId
+  )}?${params.toString()}`;
+}
