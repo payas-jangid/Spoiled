@@ -1,12 +1,14 @@
 # Spoiled
 
-**A progress-gated, spoiler-safe companion and real-time watch-club engine for shows, anime, and books.**
+**A progress-gated, spoiler-safe companion and real-time watch-club engine for shows, movies, anime, and books.**
 
-Ever paused halfway through *Dark*, *Attack on Titan*, or *Dune* to look up *"Wait, who is this character again?"*—only for Google autocomplete or a wiki page to spoil the ending? **Spoiled** solves this by enforcing **strict progression boundaries** (`Season / Episode` or `Book / Chapter`) at the database and retrieval layers so future plot events are mathematically invisible until you reach them.
+> **Live Demo:** **[https://spoiled-lake.vercel.app/](https://spoiled-lake.vercel.app/)** *(Frontend on Vercel · FastAPI + WebSockets on Render · `pgvector` on Neon · Redis on Upstash)*
+
+Ever paused halfway through *Dark*, *Attack on Titan*, or *Dune* to look up *"Wait, who is this character again?"*—only for Google autocomplete or a wiki page to spoil the ending? **Spoiled** solves this by enforcing **strict progression boundaries** (`Season / Episode`, `Runtime Timestamp`, or `Book / Chapter`) at the database and retrieval layers so future plot events stay invisible until you reach them.
 
 ---
 
-## Key Capabilities (Roadmap)
+## Key Capabilities
 
 - **Zero-Spoiler Hybrid RAG:** Combines `pgvector` semantic similarity and PostgreSQL `tsvector` full-text search via **Reciprocal Rank Fusion (RRF)**, strictly pre-filtered by `unit_order <= user_progress`.
 - **Abstention & Grounded Citations:** Every answer includes clickable episode/chapter citations and explicitly refuses to guess when a fact hasn't happened yet.
@@ -26,23 +28,23 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 ```text
 +-------------------------------------------------------------------+
 |  Frontend (React + TypeScript + Vite)                             |
-|  Progress Picker | Streaming Q&A | Character Graph | Watch Club   |
+|  Q&A | Character Graph | Watch-Club | Trivia | Similar Titles     |
 +---------------------------------+---------------------------------+
                                   | HTTP / SSE / WebSockets
 +---------------------------------v---------------------------------+
 |  API & Workers Layer (backend/app/api, backend/app/workers)       |
-|  Thin FastAPI routers, Pydantic schemas, Auth, Rate Limiting      |
+|  Thin FastAPI routers, Pydantic schemas, Observability Middleware |
 +---------------------------------+---------------------------------+
                                   | calls
 +---------------------------------v---------------------------------+
 |  Application Services (backend/app/services)                      |
-|  IngestionService | RetrievalService | AnswerService              |
-|  GraphService     | WatchClubService | EvalService                |
+|  Ingestion | Retrieval | Answer | Graph | WatchClub               |
+|  Trivia    | Recommendation      | Evals                          |
 +---------------------------------+---------------------------------+
                                   | depends ONLY on Ports (Protocols)
 +---------------------------------v---------------------------------+
 |  Domain Core (backend/app/domain)                                 |
-|  Entities (ProgressCursor, StoryChunk, EntityEdge) & Port Interfaces|
+|  Entities (ProgressCursor, StoryChunk, StoryTrivia) & Ports       |
 |  Zero dependencies on FastAPI, SQLAlchemy, Redis, or LLM SDKs     |
 +---------------------------------+---------------------------------+
                                   ^ implemented by
@@ -50,7 +52,7 @@ Spoiled is built with strict separation of concerns so new LLM providers, embedd
 |  Infrastructure Adapters (backend/app/adapters)                   |
 |  db/ (Postgres+pgvector+tsvector) | cache/ (Redis Streams/PubSub) |
 |  embeddings/ (Local/API/Mock)     | llm/ (API/Local/Mock)         |
-|  rerankers/ (NoOp/CrossEncoder)   | ingest/ (SRT/Markdown/JSON)   |
+|  metadata/ (Curated/TMDB)         | ingest/ (SRT/Markdown/JSON)   |
 +---------------------------------+---------------------------------+
 ```
 
