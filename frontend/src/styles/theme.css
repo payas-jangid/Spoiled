@@ -67,7 +67,7 @@ select {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
   background: var(--bg-canvas);
-  transition: grid-template-columns 0.18s ease;
+  transition: grid-template-columns 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .app-layout-collapsed {
@@ -428,12 +428,21 @@ select {
   background: var(--bg-surface);
   color: var(--text-primary);
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.12s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn:hover:not(:disabled) {
   background: var(--bg-hover);
   border-color: var(--border-medium);
+}
+
+.btn:active:not(:disabled),
+.icon-btn:active,
+.prompt-chip:active {
+  transform: scale(0.97);
 }
 
 .btn:disabled {
@@ -739,6 +748,8 @@ select {
   border-radius: var(--radius-md);
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
+  transition: background 0.2s ease, border-color 0.2s ease;
+  animation: viewEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .msg-card-locked {
@@ -750,6 +761,7 @@ select {
   user-select: none;
   color: var(--text-muted);
   font-size: 0.85rem;
+  transition: filter 0.24s ease, opacity 0.24s ease;
 }
 
 /* Modal */
@@ -761,6 +773,7 @@ select {
   place-items: center;
   padding: 20px;
   z-index: 40;
+  animation: modalFade 0.16s ease;
 }
 
 .modal-card {
@@ -774,6 +787,83 @@ select {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  animation: subtlePop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Keyframes & Motion Polish */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes subtlePop {
+  from {
+    opacity: 0;
+    transform: scale(0.985) translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes modalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.view-transition {
+  animation: viewEnter 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.answer-card,
+.citation-card,
+.room-btn {
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.graph-node {
+  animation: modalFade 0.25s ease;
+}
+
+.graph-node circle {
+  transition: r 0.18s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.18s ease, fill 0.18s ease, stroke-width 0.18s ease;
+}
+
+.graph-node:hover circle {
+  stroke: #fafafa;
+}
+
+.graph-edge {
+  animation: modalFade 0.25s ease;
+}
+
+.graph-edge line,
+.graph-edge rect,
+.graph-edge text {
+  transition: stroke 0.18s ease, stroke-width 0.18s ease, fill 0.18s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .form-grid {
