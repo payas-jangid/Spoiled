@@ -1,0 +1,97 @@
+[
+  {
+    "slug": "clockwork-paradox",
+    "items": [
+      {
+        "category": "easter_egg",
+        "revealed_at_unit_order": 10001,
+        "revealed_unit_label": "S01E01",
+        "scene_ref": "00:01:05",
+        "prompt": "Why did every harbor clock freeze at 04:17?",
+        "fact": "Prop designers synced 14 mechanical brass clocks in the Signal Bay storefront scene to 04:17—a subtle nod to 1994 incident archive page 417."
+      },
+      {
+        "category": "production",
+        "revealed_at_unit_order": 10002,
+        "revealed_unit_label": "S01E02",
+        "scene_ref": "CCTV Corridor",
+        "prompt": "How was the corrupted lighthouse CCTV effect shot?",
+        "fact": "The production team ran real analog VHS tape through an old magnetic bulk eraser rather than applying digital glitch filters in post."
+      },
+      {
+        "category": "callback",
+        "revealed_at_unit_order": 10003,
+        "revealed_unit_label": "S01E03",
+        "scene_ref": "Microfilm Archive",
+        "prompt": "Wait—notice the Lighthouse Foundation crest date!",
+        "fact": "On the 1994 ledger header, the foundation stamp omits the east wing—foreshadowing that the sealed lower tunnel was added off the municipal books."
+      },
+      {
+        "category": "quiz",
+        "revealed_at_unit_order": 20001,
+        "revealed_unit_label": "S02E01",
+        "scene_ref": "Inner Escapement",
+        "prompt": "Quick Check: What document was rolled inside the cracked brass regulator?",
+        "fact": "A folded 1994 birth certificate proving watchmaker Julian is Elena's presumed-lost older brother, Mateo."
+      }
+    ]
+  },
+  {
+    "slug": "study-in-scarlet",
+    "items": [
+      {
+        "category": "production",
+        "revealed_at_unit_order": 1,
+        "revealed_unit_label": "Ch. 1",
+        "scene_ref": "Criterion Bar",
+        "prompt": "First ever appearance of Sherlock Holmes in print!",
+        "fact": "Arthur Conan Doyle originally titled the draft 'A Tangled Skein' and sold full copyright to Beeton's Christmas Annual (1887) for just 25 pounds."
+      },
+      {
+        "category": "easter_egg",
+        "revealed_at_unit_order": 3,
+        "revealed_unit_label": "Ch. 3",
+        "scene_ref": "Lauriston Gardens",
+        "prompt": "Why does Lestrade read RACHE as 'Rachel'?",
+        "fact": "Conan Doyle uses RACHE (German for 'revenge') to show Holmes immediately spotting linguistic distraction while Scotland Yard chases a literal English name."
+      },
+      {
+        "category": "quiz",
+        "revealed_at_unit_order": 5,
+        "revealed_unit_label": "Ch. 5",
+        "scene_ref": "221B Trap",
+        "prompt": "Quick Check: How did Jefferson Hope force Enoch Drebber to take the poison?",
+        "fact": "He placed two identical pills in a pillbox—one lethal, one harmless—making Drebber choose first while swallowing the remaining pill himself."
+      }
+    ]
+  },
+  {
+    "slug": "glass-observatory",
+    "items": [
+      {
+        "category": "production",
+        "revealed_at_unit_order": 15,
+        "revealed_unit_label": "00:15:00",
+        "scene_ref": "Act I · Dome",
+        "prompt": "Real Alpine sound design secret at the opening dome shot",
+        "fact": "The eerie metallic chime heard when Clara pushes open the observatory dome was sampled from bowing a suspended frozen steel ladder with a cello bow."
+      },
+      {
+        "category": "easter_egg",
+        "revealed_at_unit_order": 42,
+        "revealed_unit_label": "00:42:00",
+        "scene_ref": "Act II · Cryo-Vault",
+        "prompt": "Look closely at the flight manifest clipboard at 00:42:00",
+        "fact": "Victor Hale signed the evacuation manifest with his left hand while wearing a watch on the wrong wrist—teasing that the signature was forged in haste."
+      },
+      {
+        "category": "quiz",
+        "revealed_at_unit_order": 78,
+        "revealed_unit_label": "01:18:00",
+        "scene_ref": "Act III · Summit",
+        "prompt": "Quick Check: Why did Marcus really trigger the midnight acoustic echo?",
+        "fact": "As Victor Hale's whistleblower protégé, he tuned the array to broadcast the hidden 1998 prism records out before the storm collapsed the dome."
+      }
+    ]
+  }
+]

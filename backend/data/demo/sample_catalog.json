@@ -90,5 +90,34 @@
         "raw_content": "# Cipher Inside the Brass Regulator\nElena opens the inner escapement of the brass regulator and uncovers a birth certificate proving watchmaker Julian is actually her older brother Mateo, presumed lost in the 1994 incident.\n\n## Aris Thorne's Sabotage\nDecoded maintenance logs reveal Dr. Aris Thorne deliberately sabotaged the containment core in 1994 to erase evidence of his unauthorized experiment."
       }
     ]
+  },
+  {
+    "slug": "glass-observatory",
+    "name": "The Glass Observatory",
+    "media_type": "movie",
+    "description": "A snowbound mountain thriller following an astrophysicist who intercepts recurring acoustic echoes from an abandoned Alpine telescope.",
+    "units": [
+      {
+        "unit_order": 15,
+        "unit_label": "00:15:00",
+        "unit_name": "Act I · The Observation Deck",
+        "source_type": "markdown",
+        "raw_content": "# Opening at 00:15:00\nAstrophysicist Dr. Clara Hayes arrives at the snowbound Alpine observatory during a blizzard and discovers the main glass dome unlocked from the inside.\n\n## The Acoustic Log\nSound technician Marcus Reyes plays back a crystal-clear loop of footsteps recorded six hours before any helicopter landed."
+      },
+      {
+        "unit_order": 42,
+        "unit_label": "00:42:00",
+        "unit_name": "Act II · The Vault Door",
+        "source_type": "markdown",
+        "raw_content": "# Beneath the Mirror Room\nClara and Marcus force open the cryo-vault behind the observatory pier and find crates of blank frequency prisms stamped 1998.\n\n## Missing Lead Scientist\nFlight manifests reveal project director Victor Hale forged his own evacuation signature before the avalanche sealed the access road."
+      },
+      {
+        "unit_order": 78,
+        "unit_label": "01:18:00",
+        "unit_name": "Act III · Final Transmission",
+        "source_type": "markdown",
+        "raw_content": "# Climax at the Summit\nMarcus admits he is Victor Hale's whistleblower protégé, using the harmonic array to broadcast the buried 1998 prism records before Clara escapes the collapsing dome."
+      }
+    ]
   }
 ]

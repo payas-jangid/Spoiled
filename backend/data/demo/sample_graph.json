@@ -94,5 +94,42 @@
         ]
       }
     ]
+  },
+  {
+    "slug": "glass-observatory",
+    "snapshots": [
+      {
+        "unit_order": 15,
+        "unit_label": "00:15:00",
+        "entities": [
+          {"name": "Clara Hayes", "entity_type": "character", "description": "Astrophysicist investigating acoustic anomalies atop the Alpine peak."},
+          {"name": "Marcus Reyes", "entity_type": "character", "description": "Station sound technician monitoring the midnight hydrophone logs."},
+          {"name": "Glass Dome", "entity_type": "location", "description": "Abandoned mountain telescope observatory unlocked from within."}
+        ],
+        "relations": [
+          {"source_name": "Clara Hayes", "target_name": "Glass Dome", "relation_type": "investigates", "summary": "Arrives during the storm to inspect the unlocked glass observatory."},
+          {"source_name": "Marcus Reyes", "target_name": "Clara Hayes", "relation_type": "assists", "summary": "Shares anomalous acoustic footsteps recorded before any helicopter arrived."}
+        ]
+      },
+      {
+        "unit_order": 42,
+        "unit_label": "00:42:00",
+        "entities": [
+          {"name": "Victor Hale", "entity_type": "character", "description": "Missing project director who forged his own evacuation log."},
+          {"name": "Frequency Prisms", "entity_type": "artifact", "description": "Crates of sealed optical prisms stamped 1998 hidden in the cryo-vault."}
+        ],
+        "relations": [
+          {"source_name": "Victor Hale", "target_name": "Frequency Prisms", "relation_type": "concealed", "summary": "Sealed the 1998 optical prisms inside the cryo-vault prior to the storm."}
+        ]
+      },
+      {
+        "unit_order": 78,
+        "unit_label": "01:18:00",
+        "entities": [],
+        "relations": [
+          {"source_name": "Marcus Reyes", "target_name": "Victor Hale", "relation_type": "whistleblower_against", "summary": "Marcus reveals he engineered the acoustic relay to expose Victor Hale's 1998 cover-up."}
+        ]
+      }
+    ]
   }
 ]
