@@ -1,0 +1,1 @@
+"""External movie/TV catalog metadata adapters (Mock curated + TMDB)."""
