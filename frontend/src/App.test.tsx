@@ -167,6 +167,18 @@ describe("Spoiled App UI", () => {
     });
     expect(screen.getByText(/1 future unit locked/i)).toBeInTheDocument();
 
+    const collapseBtn = screen.getByRole("button", { name: /collapse sidebar/i });
+    fireEvent.click(collapseBtn);
+    expect(screen.getByRole("button", { name: /expand sidebar/i })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+    fireEvent.click(screen.getByRole("button", { name: /expand sidebar/i }));
+    expect(screen.getByRole("button", { name: /collapse sidebar/i })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+
     const input = screen.getByLabelText(/ask a spoiler-safe question/i);
     fireEvent.change(input, { target: { value: "What time did the harbor clocks stop?" } });
     fireEvent.submit(input.closest("form")!);

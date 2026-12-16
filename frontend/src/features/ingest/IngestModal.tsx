@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Upload, X } from "lucide-react";
 import { ingestTitleUnit } from "../../api/client";
+import { CloseIcon } from "../../components/Icons";
 import type { MediaType } from "../../types/api";
 
 interface IngestModalProps {
@@ -76,9 +76,9 @@ export function IngestModal({
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="Ingest Story Content">
       <div className="modal-card">
         <div className="panel-header" style={{ marginBottom: 0 }}>
-          <h3 className="panel-title">Ingest Episode or Chapter</h3>
-          <button type="button" className="btn" onClick={onClose} aria-label="Close modal">
-            <X size={15} />
+          <h3 className="panel-title">Add Episode or Chapter</h3>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close modal">
+            <CloseIcon size={15} />
           </button>
         </div>
 
@@ -181,10 +181,9 @@ export function IngestModal({
           {statusMsg ? <p className="pill pill-ok">{statusMsg}</p> : null}
 
           <div className="panel-header" style={{ marginBottom: 0 }}>
-            <span className="muted-note">Computed cursor: {unitLabel} (order {unitOrder})</span>
+            <span className="muted-note">Cursor: {unitLabel} (order {unitOrder})</span>
             <button type="submit" className="btn btn-primary" disabled={submitting}>
-              <Upload size={14} />
-              {submitting ? "Indexing..." : "Ingest & Index"}
+              {submitting ? "Indexing..." : "Add & Index"}
             </button>
           </div>
         </form>
