@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import time
 from collections.abc import AsyncIterator
 from uuid import UUID
 
@@ -13,7 +14,8 @@ from app.domain.models import (
     ProgressCursor,
     RetrievedChunk,
 )
-from app.domain.ports import CacheStore, LLMProvider, TitleRepository
+from app.domain.ports import CacheStore, LLMProvider, MetricsRecorder, TitleRepository
+from app.services.metrics import NoOpMetricsRecorder
 from app.services.retrieval import RetrievalService
 
 SYSTEM_PROMPT_TEMPLATE = (
@@ -122,12 +124,14 @@ class AnswerService:
         llm: LLMProvider,
         cache: CacheStore,
         cache_ttl_seconds: int = 300,
+        metrics: MetricsRecorder | None = None,
     ) -> None:
         self._title_repo = title_repo
         self._retrieval = retrieval
         self._llm = llm
         self._cache = cache
         self._cache_ttl_seconds = cache_ttl_seconds
+        self._metrics = metrics or NoOpMetricsRecorder()
 
     async def _resolve_context(
         self,
@@ -180,11 +184,13 @@ class AnswerService:
             slug, query, cursor, top_k
         )
         if cached_resp is not None:
+            self._metrics.record_qa_outcome("cache_hit")
             return cached_resp
 
         if not chunks:
             response = self._abstention_response(slug, cursor)
             await self._cache.set(cache_key, _serialize_answer(response), self._cache_ttl_seconds)
+            self._metrics.record_qa_outcome("abstained")
             return response
 
         system_prompt = SYSTEM_PROMPT_TEMPLATE.format(
@@ -192,7 +198,12 @@ class AnswerService:
             cursor_label=cursor.label,
         )
         user_prompt = _format_user_prompt(query, chunks)
-        answer_text = await self._llm.generate_text(system_prompt, user_prompt)
+        try:
+            answer_text = await self._llm.generate_text(system_prompt, user_prompt)
+        except Exception:
+            self._metrics.record_llm_error(type(self._llm).__name__)
+            raise
+
         response = AnswerResponse(
             title_slug=slug,
             cursor_label=cursor.label,
@@ -203,6 +214,7 @@ class AnswerService:
             citations=_build_citations(chunks),
         )
         await self._cache.set(cache_key, _serialize_answer(response), self._cache_ttl_seconds)
+        self._metrics.record_qa_outcome("generated")
         return response
 
     async def stream_ask(
@@ -214,13 +226,19 @@ class AnswerService:
         top_k: int = 5,
     ) -> AsyncIterator[AnswerStreamEvent]:
         """Stream tokens followed by verified citation metadata and done signal."""
+        start = time.perf_counter()
         title_name, cache_key, chunks, cached_resp = await self._resolve_context(
             slug, query, cursor, top_k
         )
         if cached_resp is not None:
+            self._metrics.record_qa_outcome("cache_hit")
             words = cached_resp.answer.split(" ")
+            first = True
             for idx, word in enumerate(words):
                 suffix = " " if idx < len(words) - 1 else ""
+                if first:
+                    self._metrics.record_ttft(time.perf_counter() - start)
+                    first = False
                 yield AnswerStreamEvent(event_type="token", token=f"{word}{suffix}")
             yield AnswerStreamEvent(event_type="citations", response=cached_resp)
             yield AnswerStreamEvent(event_type="done")
@@ -231,6 +249,8 @@ class AnswerService:
             await self._cache.set(
                 cache_key, _serialize_answer(abstained_resp), self._cache_ttl_seconds
             )
+            self._metrics.record_qa_outcome("abstained")
+            self._metrics.record_ttft(time.perf_counter() - start)
             yield AnswerStreamEvent(event_type="token", token=abstained_resp.answer)
             yield AnswerStreamEvent(event_type="citations", response=abstained_resp)
             yield AnswerStreamEvent(event_type="done")
@@ -242,9 +262,17 @@ class AnswerService:
         )
         user_prompt = _format_user_prompt(query, chunks)
         collected: list[str] = []
-        async for token in self._llm.stream_text(system_prompt, user_prompt):
-            collected.append(token)
-            yield AnswerStreamEvent(event_type="token", token=token)
+        first = True
+        try:
+            async for token in self._llm.stream_text(system_prompt, user_prompt):
+                if first:
+                    self._metrics.record_ttft(time.perf_counter() - start)
+                    first = False
+                collected.append(token)
+                yield AnswerStreamEvent(event_type="token", token=token)
+        except Exception:
+            self._metrics.record_llm_error(type(self._llm).__name__)
+            raise
 
         response = AnswerResponse(
             title_slug=slug,
@@ -256,5 +284,6 @@ class AnswerService:
             citations=_build_citations(chunks),
         )
         await self._cache.set(cache_key, _serialize_answer(response), self._cache_ttl_seconds)
+        self._metrics.record_qa_outcome("generated")
         yield AnswerStreamEvent(event_type="citations", response=response)
         yield AnswerStreamEvent(event_type="done")
