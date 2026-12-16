@@ -12,7 +12,9 @@ from app.api.routes.graph import router as graph_router
 from app.api.routes.health import router as health_router
 from app.api.routes.metrics import router as metrics_router
 from app.api.routes.qa import router as qa_router
+from app.api.routes.recommendations import router as recommendations_router
 from app.api.routes.titles import router as titles_router
+from app.api.routes.trivia import router as trivia_router
 from app.api.routes.watch_club import router as watch_club_router
 from app.config import get_settings
 from app.observability.logging import configure_json_logging
@@ -66,6 +68,8 @@ def create_app() -> FastAPI:
     app.include_router(qa_router, prefix=settings.api_v1_prefix)
     app.include_router(graph_router, prefix=settings.api_v1_prefix)
     app.include_router(watch_club_router, prefix=settings.api_v1_prefix)
+    app.include_router(trivia_router, prefix=settings.api_v1_prefix)
+    app.include_router(recommendations_router, prefix=settings.api_v1_prefix)
     return app
 
 

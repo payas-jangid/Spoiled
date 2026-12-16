@@ -5,7 +5,14 @@ from uuid import uuid4
 import pytest
 
 from app.domain.errors import InvalidProgressError, SpoilerBoundaryError
-from app.domain.models import MediaUnit, ProgressCursor, StoryChunk, compute_content_hash
+from app.domain.models import (
+    MediaUnit,
+    ProgressCursor,
+    StoryChunk,
+    StoryTrivia,
+    TriviaCategory,
+    compute_content_hash,
+)
 
 
 def test_episode_cursor_ordering_across_seasons() -> None:
@@ -26,6 +33,17 @@ def test_chapter_cursor_allows_equal_or_earlier_chapters_only() -> None:
     assert ch5.allows(1) is True
     assert ch5.allows(5) is True
     assert ch5.allows(6) is False
+
+
+def test_movie_timestamp_cursor_formats_hms_and_orders_monotonically() -> None:
+    m15 = ProgressCursor.from_timestamp(15)
+    m78 = ProgressCursor.from_timestamp(78)
+
+    assert m15.label == "00:15:00"
+    assert m78.label == "01:18:00"
+    assert m15 < m78
+    assert m78.allows(15) is True
+    assert m15.allows(78) is False
 
 
 def test_assert_allows_raises_spoiler_boundary_error_on_future_unit() -> None:
@@ -50,6 +68,36 @@ def test_invalid_episode_inputs_raise_error(season: int, episode: int) -> None:
 def test_invalid_chapter_inputs_raise_error(chapter: int) -> None:
     with pytest.raises(InvalidProgressError):
         ProgressCursor.from_chapter(chapter=chapter)
+
+
+@pytest.mark.parametrize("minutes", [0, -10])
+def test_invalid_timestamp_inputs_raise_error(minutes: int) -> None:
+    with pytest.raises(InvalidProgressError):
+        ProgressCursor.from_timestamp(minutes=minutes)
+
+
+def test_story_trivia_visibility_and_invariants() -> None:
+    title_id = uuid4()
+    trivia = StoryTrivia(
+        title_id=title_id,
+        category=TriviaCategory.EASTER_EGG,
+        prompt="Why 04:17?",
+        fact="Nod to archive page 417.",
+        revealed_at_unit_order=15,
+        revealed_unit_label="00:15:00",
+    )
+    assert trivia.is_visible_at(14) is False
+    assert trivia.is_visible_at(15) is True
+
+    with pytest.raises(InvalidProgressError):
+        StoryTrivia(
+            title_id=title_id,
+            category=TriviaCategory.QUIZ,
+            prompt="  ",
+            fact="Answer",
+            revealed_at_unit_order=1,
+            revealed_unit_label="00:01:00",
+        )
 
 
 def test_media_unit_and_story_chunk_reject_invalid_bounds() -> None:

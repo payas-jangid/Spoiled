@@ -38,6 +38,8 @@ class Settings(BaseSettings):
     reranker_model: str = "BAAI/bge-reranker-base"
     min_dense_similarity: float = 0.15
     qa_cache_ttl_seconds: int = 300
+    metadata_provider: Literal["mock", "tmdb"] = "mock"
+    tmdb_api_key: str | None = None
 
 
 @lru_cache(maxsize=1)

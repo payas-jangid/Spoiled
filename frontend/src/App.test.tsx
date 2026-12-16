@@ -157,6 +157,49 @@ describe("Spoiled App UI", () => {
         });
       }
 
+      if (url.includes("/api/v1/titles/clockwork-paradox/trivia")) {
+        return jsonResponse({
+          title_slug: "clockwork-paradox",
+          cursor_label: "S01E02",
+          cursor_unit_order: 10002,
+          locked_count: 1,
+          items: [
+            {
+              id: "tr1",
+              title_id: "11111111-1111-1111-1111-111111111111",
+              category: "quiz",
+              prompt: "Why did clocks stop at 04:17?",
+              fact: "Nod to 1994 archive page 417.",
+              revealed_at_unit_order: 10001,
+              revealed_unit_label: "S01E01",
+              scene_ref: "00:01:05",
+              author: "Spoiled Curated",
+              created_at: "2026-12-16T00:00:00Z",
+            },
+          ],
+        });
+      }
+
+      if (url.includes("/api/v1/titles/clockwork-paradox/similar")) {
+        return jsonResponse({
+          title_slug: "clockwork-paradox",
+          recommendations: [
+            {
+              slug: "glass-observatory",
+              name: "The Glass Observatory",
+              media_type: "movie",
+              description: "Snowbound Alpine mystery.",
+              genres: ["Sci-Fi", "Mystery"],
+              mood_tags: ["atmospheric"],
+              match_reason: "Shares Sci-Fi themes (pgvector library match)",
+              similarity_score: 0.91,
+              source: "local_pgvector",
+              in_library: true,
+            },
+          ],
+        });
+      }
+
       return jsonResponse({});
     });
 
@@ -196,6 +239,20 @@ describe("Spoiled App UI", () => {
     });
     expect(screen.getAllByText("Elena Vance").length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Hands Elena the cracked brass regulator.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /trivia/i }));
+    await waitFor(() => {
+      expect(screen.getByText("Why did clocks stop at 04:17?")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/1 future card hidden/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /reveal answer/i }));
+    expect(screen.getByText("Nod to 1994 archive page 417.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("tab", { name: /similar titles/i }));
+    await waitFor(() => {
+      expect(screen.getByText("The Glass Observatory")).toBeInTheDocument();
+    });
+    expect(screen.getByText(/91% match/i)).toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalled();
   });
 });

@@ -1,4 +1,6 @@
-export type MediaType = "tv_show" | "anime" | "book" | "manga";
+export type MediaType = "tv_show" | "anime" | "movie" | "book" | "manga";
+
+export type TriviaCategory = "production" | "easter_egg" | "callback" | "quiz";
 
 export interface MediaTitle {
   id: string;
@@ -136,4 +138,67 @@ export interface IngestSyncResponse {
   total_chunks: number;
   embedded_chunks: number;
   skipped_duplicates: number;
+}
+
+export interface StoryTrivia {
+  id: string;
+  title_id: string;
+  category: TriviaCategory;
+  prompt: string;
+  fact: string;
+  revealed_at_unit_order: number;
+  revealed_unit_label: string;
+  scene_ref?: string | null;
+  author: string;
+  created_at: string;
+}
+
+export interface TriviaFeed {
+  title_slug: string;
+  cursor_label: string;
+  cursor_unit_order: number;
+  items: StoryTrivia[];
+  locked_count: number;
+}
+
+export interface CreateTriviaPayload {
+  category: TriviaCategory;
+  prompt: string;
+  fact: string;
+  revealed_at_unit_order: number;
+  revealed_unit_label?: string;
+  scene_ref?: string;
+  author?: string;
+}
+
+export interface SimilarTitleRecommendation {
+  slug: string;
+  name: string;
+  media_type: MediaType;
+  description: string;
+  genres: string[];
+  mood_tags: string[];
+  match_reason: string;
+  similarity_score: number;
+  source: string;
+  in_library: boolean;
+  external_id?: string | null;
+  poster_url?: string | null;
+}
+
+export interface SimilarTitlesResponse {
+  title_slug: string;
+  recommendations: SimilarTitleRecommendation[];
+}
+
+export interface CatalogSearchResult {
+  external_id: string;
+  slug: string;
+  name: string;
+  media_type: MediaType;
+  description: string;
+  genres: string[];
+  release_year?: string | null;
+  poster_url?: string | null;
+  source: string;
 }

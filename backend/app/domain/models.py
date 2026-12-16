@@ -16,6 +16,7 @@ class MediaType(StrEnum):
 
     TV_SHOW = "tv_show"
     ANIME = "anime"
+    MOVIE = "movie"
     BOOK = "book"
     MANGA = "manga"
 
@@ -58,6 +59,14 @@ class ProgressCursor:
         if chapter < 1:
             raise InvalidProgressError("chapter must be >= 1")
         return cls(unit_order=chapter, label=f"Ch. {chapter}")
+
+    @classmethod
+    def from_timestamp(cls, minutes: int) -> "ProgressCursor":
+        """Build a monotonic cursor from elapsed movie runtime in minutes."""
+        if minutes < 1:
+            raise InvalidProgressError("minutes must be >= 1")
+        hours, mins = divmod(minutes, 60)
+        return cls(unit_order=minutes, label=f"{hours:02d}:{mins:02d}:00")
 
     def allows(self, target_unit_order: int) -> bool:
         """Return True iff target_unit_order does not exceed the current cursor."""
@@ -486,3 +495,96 @@ class EvalSummary:
     abstention_accuracy: float
     avg_latency_ms: float
     results: tuple[EvalCaseResult, ...] = ()
+
+
+class TriviaCategory(StrEnum):
+    """Supported trivia & easter-egg categories."""
+
+    PRODUCTION = "production"
+    EASTER_EGG = "easter_egg"
+    CALLBACK = "callback"
+    QUIZ = "quiz"
+
+
+@dataclass(frozen=True, slots=True)
+class StoryTrivia:
+    """Progress-gated trivia nugget, easter egg, or mini-quiz pinned to a unit."""
+
+    title_id: UUID
+    category: TriviaCategory
+    prompt: str
+    fact: str
+    revealed_at_unit_order: int
+    revealed_unit_label: str
+    scene_ref: str | None = None
+    author: str = "Spoiled Curated"
+    id: UUID = field(default_factory=uuid4)
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+    def __post_init__(self) -> None:
+        if self.revealed_at_unit_order < 1:
+            raise InvalidProgressError("revealed_at_unit_order must be >= 1")
+        if not self.prompt.strip():
+            raise InvalidProgressError("trivia prompt must not be empty")
+        if not self.fact.strip():
+            raise InvalidProgressError("trivia fact must not be empty")
+
+    def is_visible_at(self, cursor_unit_order: int) -> bool:
+        """Return True iff trivia card has been unlocked at cursor_unit_order."""
+        return self.revealed_at_unit_order <= cursor_unit_order
+
+
+@dataclass(frozen=True, slots=True)
+class TriviaFeed:
+    """Progress-sliced trivia feed including hidden future count."""
+
+    title_slug: str
+    cursor_label: str
+    cursor_unit_order: int
+    items: tuple[StoryTrivia, ...] = ()
+    locked_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class TitleThemeProfile:
+    """Spoiler-free genre, mood, and vector metadata for similarity matching."""
+
+    title_id: UUID
+    genres: tuple[str, ...] = ()
+    mood_tags: tuple[str, ...] = ()
+    spoiler_free_pitch: str = ""
+    theme_embedding: tuple[float, ...] | None = None
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+
+
+@dataclass(frozen=True, slots=True)
+class SimilarTitleRecommendation:
+    """Recommended movie, show, or book similar in tone without plot spoilers."""
+
+    slug: str
+    name: str
+    media_type: MediaType
+    description: str
+    genres: tuple[str, ...] = ()
+    mood_tags: tuple[str, ...] = ()
+    match_reason: str = ""
+    similarity_score: float = 0.0
+    source: str = "local_pgvector"
+    in_library: bool = True
+    external_id: str | None = None
+    poster_url: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogSearchResult:
+    """External or local catalog search candidate available to import into Spoiled."""
+
+    external_id: str
+    slug: str
+    name: str
+    media_type: MediaType
+    description: str
+    genres: tuple[str, ...] = ()
+    release_year: str | None = None
+    poster_url: str | None = None
+    source: str = "mock"

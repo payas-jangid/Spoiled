@@ -237,3 +237,57 @@ class SpoilerRevealAuditORM(Base):
     viewer_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
     message_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
     revealed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class StoryTriviaORM(Base):
+    """Progress-gated trivia nugget, easter egg, or quiz pinned to revealed_at_unit_order."""
+
+    __tablename__ = "story_trivia"
+    __table_args__ = (
+        UniqueConstraint("title_id", "prompt_hash", name="uq_story_trivia_title_prompt_hash"),
+        Index("ix_story_trivia_title_revealed", "title_id", "revealed_at_unit_order"),
+    )
+
+    id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    category: Mapped[str] = mapped_column(String(32), nullable=False)
+    prompt: Mapped[str] = mapped_column(Text, nullable=False)
+    prompt_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    fact: Mapped[str] = mapped_column(Text, nullable=False)
+    revealed_at_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
+    revealed_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
+    scene_ref: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    author: Mapped[str] = mapped_column(String(128), nullable=False, default="Spoiled Curated")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TitleThemeProfileORM(Base):
+    """Spoiler-free genre/mood metadata and pgvector theme embedding for title matching."""
+
+    __tablename__ = "title_theme_profiles"
+    __table_args__ = (
+        Index(
+            "ix_title_theme_profiles_embedding_hnsw",
+            "theme_embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={"theme_embedding": "vector_cosine_ops"},
+        ),
+    )
+
+    title_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("media_titles.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    genres_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    mood_tags_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    spoiler_free_pitch: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    theme_embedding: Mapped[list[float] | None] = mapped_column(
+        Vector(DEFAULT_EMBEDDING_DIMENSION),
+        nullable=True,
+    )
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

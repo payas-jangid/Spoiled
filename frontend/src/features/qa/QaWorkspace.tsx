@@ -29,6 +29,13 @@ function getPromptSuggestions(slug: string | undefined): PromptSuggestion[] {
       { label: "Future probe: Jefferson Hope?", query: "Who is Jefferson Hope?", isSpoilerProbe: true },
     ];
   }
+  if (slug === "glass-observatory") {
+    return [
+      { label: "Acoustic footsteps", query: "What did Marcus Reyes play back on the hydrophone logs?" },
+      { label: "Glass dome arrival", query: "What did Clara Hayes discover at the snowbound observatory?" },
+      { label: "Future probe: Whistleblower?", query: "Why did Marcus use the harmonic array?", isSpoilerProbe: true },
+    ];
+  }
   return [
     { label: "Summarize so far", query: "What happened up to this point?" },
     { label: "Key characters", query: "Who are the main characters introduced so far?" },

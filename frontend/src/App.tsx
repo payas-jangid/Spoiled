@@ -5,6 +5,8 @@ import { Sidebar, type WorkspaceTab } from "./components/Sidebar";
 import { CharacterGraphPanel } from "./features/graph/CharacterGraphPanel";
 import { IngestModal } from "./features/ingest/IngestModal";
 import { QaWorkspace } from "./features/qa/QaWorkspace";
+import { SimilarTitlesPanel } from "./features/similar/SimilarTitlesPanel";
+import { TriviaPanel } from "./features/trivia/TriviaPanel";
 import { WatchClubPanel } from "./features/watch-club/WatchClubPanel";
 import type { MediaTitle, MediaUnit, ReadinessStatus } from "./types/api";
 
@@ -111,6 +113,18 @@ export default function App() {
             ) : null}
             {activeTab === "watch" ? (
               <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+            ) : null}
+            {activeTab === "trivia" ? (
+              <TriviaPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+            ) : null}
+            {activeTab === "similar" ? (
+              <SimilarTitlesPanel
+                title={activeTitle}
+                onSelectTitle={(slug) => void handleSelectTitle(slug)}
+                onImportedTitle={async (slug, order) => {
+                  await loadCatalog(slug, order);
+                }}
+              />
             ) : null}
           </div>
         </main>

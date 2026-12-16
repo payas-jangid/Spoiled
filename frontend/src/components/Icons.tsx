@@ -114,3 +114,21 @@ export function CloseIcon({ size = 15 }: IconProps) {
     </svg>
   );
 }
+
+export function TriviaIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 4.5h12a1.5 1.5 0 0 1 1.5 1.5v14l-7.5-4-7.5 4V6A1.5 1.5 0 0 1 6 4.5Z" />
+      <path d="M9.5 10h5" />
+    </svg>
+  );
+}
+
+export function SimilarIcon({ size = 16 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="4" y="6" width="11" height="14" rx="2" />
+      <path d="M9 4h9a2 2 0 0 1 2 2v11" />
+    </svg>
+  );
+}

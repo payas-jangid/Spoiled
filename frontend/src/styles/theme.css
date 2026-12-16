@@ -857,6 +857,24 @@ select {
   transition: stroke 0.18s ease, stroke-width 0.18s ease, fill 0.18s ease;
 }
 
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip-selected {
+  background: var(--bg-elevated);
+  border-color: var(--border-medium);
+  color: var(--text-primary);
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

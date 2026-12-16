@@ -1,16 +1,27 @@
 import type {
   AskResponse,
+  CatalogSearchResult,
+  CreateTriviaPayload,
   IngestSyncResponse,
   IngestUnitPayload,
   MediaTitle,
+  MediaType,
   MediaUnit,
   ReadinessStatus,
+  SimilarTitlesResponse,
   StoryGraph,
+  StoryTrivia,
+  TriviaFeed,
   ViewerWatchMessage,
   WatchRoom,
 } from "../types/api";
 
-const API_BASE = "/api/v1";
+const API_HOST = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const API_BASE = `${API_HOST}/api/v1`;
+
+export function getMetricsUrl(): string {
+  return `${API_HOST}/metrics`;
+}
 
 async function parseJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
@@ -27,7 +38,7 @@ async function parseJson<T>(response: Response): Promise<T> {
 }
 
 export async function fetchReadiness(): Promise<ReadinessStatus> {
-  const response = await fetch("/ready");
+  const response = await fetch(`${API_HOST}/ready`);
   if (!response.ok && response.status !== 503) {
     throw new Error(`Readiness probe failed (${response.status})`);
   }
@@ -221,13 +232,68 @@ export function buildWatchRoomSocketUrl(
   unitLabel: string,
   viewerId: string
 ): string {
-  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const params = new URLSearchParams({
     unit_order: String(unitOrder),
     unit_label: unitLabel,
     viewer_id: viewerId,
   });
+  const explicitWs = (import.meta.env.VITE_WS_BASE_URL || "").replace(/\/$/, "");
+  if (explicitWs) {
+    return `${explicitWs}/api/v1/ws/rooms/${encodeURIComponent(roomId)}?${params.toString()}`;
+  }
+  if (API_HOST.startsWith("http://") || API_HOST.startsWith("https://")) {
+    const wsOrigin = API_HOST.replace(/^http/, "ws");
+    return `${wsOrigin}/api/v1/ws/rooms/${encodeURIComponent(roomId)}?${params.toString()}`;
+  }
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   return `${protocol}//${window.location.host}${API_BASE}/ws/rooms/${encodeURIComponent(
     roomId
   )}?${params.toString()}`;
+}
+
+export async function fetchTriviaFeed(
+  slug: string,
+  unitOrder: number,
+  unitLabel?: string
+): Promise<TriviaFeed> {
+  const params = new URLSearchParams({ unit_order: String(unitOrder) });
+  if (unitLabel) params.set("unit_label", unitLabel);
+  const response = await fetch(
+    `${API_BASE}/titles/${encodeURIComponent(slug)}/trivia?${params.toString()}`
+  );
+  return parseJson<TriviaFeed>(response);
+}
+
+export async function createTriviaItem(
+  slug: string,
+  payload: CreateTriviaPayload
+): Promise<StoryTrivia> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/trivia`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseJson<StoryTrivia>(response);
+}
+
+export async function fetchSimilarTitles(
+  slug: string,
+  limit = 6
+): Promise<SimilarTitlesResponse> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  const response = await fetch(
+    `${API_BASE}/titles/${encodeURIComponent(slug)}/similar?${params.toString()}`
+  );
+  return parseJson<SimilarTitlesResponse>(response);
+}
+
+export async function discoverCatalogTitles(
+  query: string,
+  mediaType?: MediaType,
+  limit = 8
+): Promise<CatalogSearchResult[]> {
+  const params = new URLSearchParams({ q: query, limit: String(limit) });
+  if (mediaType) params.set("media_type", mediaType);
+  const response = await fetch(`${API_BASE}/catalog/discover?${params.toString()}`);
+  return parseJson<CatalogSearchResult[]>(response);
 }
