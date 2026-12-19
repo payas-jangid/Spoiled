@@ -162,6 +162,7 @@ class MockExternalMediaCatalog:
                     description=entry.description,
                     genres=entry.genres,
                     release_year=entry.release_year,
+                    poster_url=f"/posters/{entry.slug}.svg",
                     source="curated",
                 )
             )
@@ -214,6 +215,7 @@ class MockExternalMediaCatalog:
                     source="curated",
                     in_library=False,
                     external_id=entry.external_id,
+                    poster_url=f"/posters/{entry.slug}.svg",
                 )
             )
 

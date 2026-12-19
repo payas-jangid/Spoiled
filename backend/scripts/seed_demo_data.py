@@ -112,6 +112,7 @@ async def seed_demo_catalog() -> None:
                     season_number=unit_entry.get("season_number"),
                     episode_number=unit_entry.get("episode_number"),
                     chapter_number=unit_entry.get("chapter_number"),
+                    poster_url=title_entry.get("poster_url"),
                 )
                 result = await ingestion_service.ingest(job)
                 print(

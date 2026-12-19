@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#c2414b" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#080708" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="300" rx="8" fill="#080708"/>
+  <rect width="200" height="300" rx="8" fill="url(#g)"/>
+  <rect x="0.75" y="0.75" width="198.5" height="298.5" rx="7.5" fill="none" stroke="#222226" stroke-width="1.5"/>
+  <text x="20" y="28" fill="#888892" font-family="ui-monospace, SFMono-Regular, monospace" font-size="8.5" letter-spacing="0.14em">BOOK · 1887</text>
+  <line x1="20" y1="38" x2="180" y2="38" stroke="#18181b" stroke-width="1"/>
+  <circle cx="100" cy="118" r="46" fill="none" stroke="#262022" stroke-width="1.2"/>
+          <circle cx="100" cy="118" r="30" fill="none" stroke="#c2414b" stroke-width="1.4" stroke-opacity="0.85"/>
+          <line x1="122" y1="140" x2="150" y2="168" stroke="#fafafa" stroke-width="2" stroke-linecap="round"/>
+          <line x1="56" y1="118" x2="144" y2="118" stroke="#c2414b" stroke-width="0.9" stroke-dasharray="3 3" stroke-opacity="0.7"/>
+          <circle cx="100" cy="118" r="3.5" fill="#c2414b"/>
+  <line x1="20" y1="196" x2="52" y2="196" stroke="#c2414b" stroke-width="1.6" stroke-opacity="0.8"/>
+  <text x="20" y="224" fill="#fafafa" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">A STUDY</text><text x="20" y="244" fill="#fafafa" font-family="ui-sans-serif, system-ui, sans-serif" font-size="16" font-weight="600" letter-spacing="-0.02em">IN SCARLET</text>
+  <text x="20" y="268" fill="#71717a" font-family="ui-monospace, SFMono-Regular, monospace" font-size="8.5" letter-spacing="0.12em">221B BAKER STREET</text>
+</svg>

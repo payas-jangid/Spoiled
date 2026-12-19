@@ -35,6 +35,9 @@ class InMemoryTitleRepo:
                 media_type=title.media_type,
                 description=title.description,
                 created_at=existing.created_at,
+                poster_url=(
+                    title.poster_url if title.poster_url is not None else existing.poster_url
+                ),
             )
             self.titles_by_slug[title.slug] = updated
             return updated

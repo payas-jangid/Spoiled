@@ -55,6 +55,7 @@ async def test_sync_ingest_then_list_titles_and_units(
                 "raw_content": "# Opening\nElena discovers the vault beneath the observatory.",
                 "season_number": 1,
                 "episode_number": 1,
+                "poster_url": "https://example.com/clockwork-poster.jpg",
                 "async_mode": False,
             },
         )
@@ -66,7 +67,9 @@ async def test_sync_ingest_then_list_titles_and_units(
 
         titles_resp = await client.get("/api/v1/titles")
         assert titles_resp.status_code == 200
-        assert [item["slug"] for item in titles_resp.json()] == ["clockwork-paradox"]
+        titles_body = titles_resp.json()
+        assert [item["slug"] for item in titles_body] == ["clockwork-paradox"]
+        assert titles_body[0]["poster_url"] == "https://example.com/clockwork-poster.jpg"
 
         units_resp = await client.get("/api/v1/titles/clockwork-paradox/units")
         assert units_resp.status_code == 200
@@ -119,3 +122,40 @@ async def test_unknown_title_units_returns_404_and_bad_source_returns_400(
             },
         )
         assert bad_source.status_code == 400
+
+
+async def test_patch_title_poster_updates_existing_title(
+    api_app: tuple[FastAPI, InMemoryTitleRepo, FakeIngestionQueue],
+) -> None:
+    app, _, _ = api_app
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        missing = await client.patch(
+            "/api/v1/titles/missing/poster",
+            json={"poster_url": "/posters/missing.svg"},
+        )
+        assert missing.status_code == 404
+
+        await client.post(
+            "/api/v1/titles/glass-observatory/ingest",
+            json={
+                "title_name": "The Glass Observatory",
+                "media_type": "movie",
+                "unit_order": 15,
+                "unit_label": "00:15:00",
+                "source_type": "markdown",
+                "raw_content": "Opening scene.",
+            },
+        )
+
+        blank = await client.patch(
+            "/api/v1/titles/glass-observatory/poster",
+            json={"poster_url": "   "},
+        )
+        assert blank.status_code == 400
+
+        updated = await client.patch(
+            "/api/v1/titles/glass-observatory/poster",
+            json={"poster_url": " /posters/glass-observatory.svg "},
+        )
+        assert updated.status_code == 200
+        assert updated.json()["poster_url"] == "/posters/glass-observatory.svg"

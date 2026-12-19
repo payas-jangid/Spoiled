@@ -212,3 +212,47 @@ async def test_dense_and_sparse_search_never_leak_future_spoilers(
             await session.execute(delete(MediaTitleORM).where(MediaTitleORM.id == title.id))
             await session.commit()
         await engine.dispose()
+
+
+async def test_upsert_title_persists_and_preserves_poster_url(
+    db_repos: tuple[PostgresTitleRepository, PostgresChunkRepository],
+) -> None:
+    title_repo, _ = db_repos
+    slug = f"poster-series-{uuid4().hex[:8]}"
+    created = await title_repo.upsert_title(
+        MediaTitle(
+            slug=slug,
+            name="Poster Test Show",
+            media_type=MediaType.TV_SHOW,
+            poster_url="/posters/clockwork-paradox.svg",
+        )
+    )
+    assert created.poster_url == "/posters/clockwork-paradox.svg"
+
+    try:
+        preserved = await title_repo.upsert_title(
+            MediaTitle(
+                slug=slug,
+                name="Poster Test Show",
+                media_type=MediaType.TV_SHOW,
+                poster_url=None,
+            )
+        )
+        assert preserved.poster_url == "/posters/clockwork-paradox.svg"
+
+        updated = await title_repo.upsert_title(
+            MediaTitle(
+                slug=slug,
+                name="Poster Test Show",
+                media_type=MediaType.TV_SHOW,
+                poster_url="https://image.tmdb.org/t/p/w342/new.jpg",
+            )
+        )
+        assert updated.poster_url == "https://image.tmdb.org/t/p/w342/new.jpg"
+    finally:
+        engine = build_engine(get_settings().database_url)
+        session_factory = build_session_factory(engine)
+        async with session_factory() as session:
+            await session.execute(delete(MediaTitleORM).where(MediaTitleORM.id == created.id))
+            await session.commit()
+        await engine.dispose()

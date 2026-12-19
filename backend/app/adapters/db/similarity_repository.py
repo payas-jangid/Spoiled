@@ -19,6 +19,7 @@ def _to_domain_title(row: MediaTitleORM) -> MediaTitle:
         media_type=MediaType(row.media_type),
         description=row.description,
         created_at=row.created_at,
+        poster_url=row.poster_url,
     )
 
 

@@ -1,5 +1,6 @@
 import type { MediaTitle, MediaUnit } from "../types/api";
 import { ArrowLeftIcon, ArrowRightIcon } from "./Icons";
+import { PosterThumb } from "./PosterThumb";
 
 interface ProgressHeaderProps {
   title: MediaTitle | null;
@@ -21,9 +22,19 @@ export function ProgressHeader({
 
   return (
     <header className="progress-header" aria-label="Active Story Progress Boundary">
-      <div className="progress-title-meta">
-        <h2 className="progress-story-name">{title?.name ?? "Select a Story"}</h2>
-        {title?.description ? <span className="progress-story-sub">{title.description}</span> : null}
+      <div className="progress-title-wrap">
+        {title ? (
+          <PosterThumb
+            posterUrl={title.poster_url}
+            title={title.name}
+            mediaType={title.media_type}
+            size="md"
+          />
+        ) : null}
+        <div className="progress-title-meta">
+          <h2 className="progress-story-name">{title?.name ?? "Select a Story"}</h2>
+          {title?.description ? <span className="progress-story-sub">{title.description}</span> : null}
+        </div>
       </div>
 
       {units.length > 0 && currentUnit ? (

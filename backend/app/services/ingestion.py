@@ -49,6 +49,7 @@ class IngestionService:
                 name=job.title_name,
                 media_type=job.media_type,
                 description=job.title_description,
+                poster_url=job.poster_url,
             )
         )
         unit = await self._title_repo.upsert_unit(

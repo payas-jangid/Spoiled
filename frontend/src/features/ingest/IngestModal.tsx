@@ -8,6 +8,7 @@ interface IngestModalProps {
   defaultSlug: string;
   defaultName: string;
   defaultMediaType: MediaType;
+  defaultPosterUrl?: string | null;
   onClose: () => void;
   onIngested: (slug: string, unitOrder: number) => Promise<void>;
 }
@@ -17,12 +18,14 @@ export function IngestModal({
   defaultSlug,
   defaultName,
   defaultMediaType,
+  defaultPosterUrl,
   onClose,
   onIngested,
 }: IngestModalProps) {
   const [slug, setSlug] = useState(defaultSlug || "clockwork-paradox");
   const [titleName, setTitleName] = useState(defaultName || "The Clockwork Paradox");
   const [mediaType, setMediaType] = useState<MediaType>(defaultMediaType);
+  const [posterUrl, setPosterUrl] = useState(defaultPosterUrl ?? "");
   const [season, setSeason] = useState(1);
   const [episode, setEpisode] = useState(4);
   const [chapter, setChapter] = useState(6);
@@ -63,6 +66,7 @@ export function IngestModal({
         season_number: isEpisodic ? season : undefined,
         episode_number: isEpisodic ? episode : undefined,
         chapter_number: isEpisodic ? undefined : chapter,
+        poster_url: posterUrl.trim() || undefined,
       });
       setStatusMsg(
         `Indexed ${res.unit_label}: ${res.embedded_chunks} embedded, ${res.skipped_duplicates} deduplicated.`
@@ -171,15 +175,26 @@ export function IngestModal({
             </label>
           )}
 
-          <label className="field-label">
-            Episode / Chapter Name (optional)
-            <input
-              className="input-field"
-              placeholder={`e.g., ${unitLabel} title`}
-              value={unitName}
-              onChange={(e) => setUnitName(e.target.value)}
-            />
-          </label>
+          <div className="form-grid">
+            <label className="field-label">
+              Episode / Chapter Name (optional)
+              <input
+                className="input-field"
+                placeholder={`e.g., ${unitLabel} title`}
+                value={unitName}
+                onChange={(e) => setUnitName(e.target.value)}
+              />
+            </label>
+            <label className="field-label">
+              Poster / Cover URL (optional)
+              <input
+                className="input-field"
+                placeholder="https://... or /posters/clockwork-paradox.svg"
+                value={posterUrl}
+                onChange={(e) => setPosterUrl(e.target.value)}
+              />
+            </label>
+          </div>
 
           <label className="field-label">
             Content ({unitLabel})

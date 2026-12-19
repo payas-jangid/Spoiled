@@ -247,8 +247,11 @@ async def test_trivia_and_recommendation_http_endpoints(demo_titles: list[MediaT
 
         sim_resp = await client.get("/api/v1/titles/glass-observatory/similar?limit=4")
         assert sim_resp.status_code == 200
-        assert len(sim_resp.json()["recommendations"]) >= 2
+        recs = sim_resp.json()["recommendations"]
+        assert len(recs) >= 2
+        assert any(r["source"] == "curated" and r["poster_url"] for r in recs)
 
         discover_resp = await client.get("/api/v1/catalog/discover?q=coherence&media_type=movie")
         assert discover_resp.status_code == 200
         assert discover_resp.json()[0]["name"] == "Coherence"
+        assert discover_resp.json()[0]["poster_url"] == "/posters/coherence-2013.svg"

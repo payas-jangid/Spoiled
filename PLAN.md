@@ -164,6 +164,13 @@ Before writing feature code, every contributor/module must follow these rules so
 - [x] **"Similar Titles You Might Like"** powered by spoiler-free `pgvector` theme embeddings + optional TMDB metadata adapter & discovery search
 - [x] Production cloud & **Vercel** deployment config (`VITE_API_BASE_URL` / `VITE_WS_BASE_URL`, `frontend/vercel.json`, [DEPLOY.md](./DEPLOY.md))
 
+### Phase 9 — Title Posters & Cover Artwork
+**Objective:** Render 2:3 movie, series, anime, and book cover artwork across the sidebar, active header, recommendations, and ingestion flow.
+- [x] Persist nullable `poster_url` across `MediaTitle`, `MediaTitleORM`, Alembic `0005_title_posters`, and `PostgresTitleRepository` (preserving existing artwork on unit re-ingest)
+- [x] Expose `poster_url` in `GET /titles`, `POST /titles/{slug}/ingest`, `PATCH /titles/{slug}/poster`, and TMDB/curated recommendation adapters
+- [x] Build `<PosterThumb />` with automatic typographic monogram fallback and minimal editorial SVG artwork for seeded/curated titles
+- [x] Render crisp cover art in `Sidebar`, `ProgressHeader`, `SimilarTitlesPanel` (preserving posters on catalog import), and `IngestModal`
+
 ---
 
 ## 4. GitHub Contribution & Branching Workflow
