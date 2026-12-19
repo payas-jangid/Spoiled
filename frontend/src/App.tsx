@@ -136,6 +136,7 @@ export default function App() {
         defaultSlug={selectedSlug}
         defaultName={activeTitle?.name ?? "The Clockwork Paradox"}
         defaultMediaType={activeTitle?.media_type ?? "tv_show"}
+        defaultPosterUrl={activeTitle?.poster_url}
         onClose={() => setIngestOpen(false)}
         onIngested={async (slug, order) => {
           await loadCatalog(slug, order);

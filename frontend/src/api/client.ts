@@ -67,6 +67,15 @@ export async function ingestTitleUnit(
   return parseJson<IngestSyncResponse>(response);
 }
 
+export async function updateTitlePoster(slug: string, posterUrl: string): Promise<MediaTitle> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/poster`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ poster_url: posterUrl }),
+  });
+  return parseJson<MediaTitle>(response);
+}
+
 export interface StreamAskParams {
   slug: string;
   query: string;

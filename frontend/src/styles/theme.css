@@ -875,6 +875,103 @@ select {
   gap: 14px;
 }
 
+/* Editorial 2:3 Posters & Covers */
+.poster-thumb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  transition: border-color 0.16s ease, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.poster-xs {
+  width: 24px;
+  height: 34px;
+  border-radius: 4px;
+}
+
+.poster-sm {
+  width: 34px;
+  height: 50px;
+}
+
+.poster-md {
+  width: 46px;
+  height: 68px;
+}
+
+.poster-lg {
+  width: 68px;
+  height: 100px;
+  border-radius: 6px;
+}
+
+.poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.poster-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: radial-gradient(circle at 50% 30%, #1a1a1e 0%, #09090b 100%);
+  color: var(--text-primary);
+}
+
+.poster-fallback-initial {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.poster-lg .poster-fallback-initial,
+.poster-md .poster-fallback-initial {
+  font-size: 1rem;
+}
+
+.poster-fallback-tag {
+  font-family: var(--font-mono);
+  font-size: 0.52rem;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+.progress-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.poster-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.poster-card:hover .poster-thumb,
+.story-item:hover .poster-thumb,
+.story-item-active .poster-thumb {
+  border-color: var(--border-medium);
+}
+
+.poster-card-body {
+  min-width: 0;
+  flex: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

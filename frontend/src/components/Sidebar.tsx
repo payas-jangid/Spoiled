@@ -2,8 +2,6 @@ import { getMetricsUrl } from "../api/client";
 import type { MediaTitle, ReadinessStatus } from "../types/api";
 import {
   AskIcon,
-  BookIcon,
-  FilmIcon,
   GraphNodesIcon,
   PlusIcon,
   RoomsIcon,
@@ -12,6 +10,7 @@ import {
   SpoiledLogo,
   TriviaIcon,
 } from "./Icons";
+import { PosterThumb } from "./PosterThumb";
 
 export type WorkspaceTab = "qa" | "graph" | "watch" | "trivia" | "similar";
 
@@ -172,8 +171,6 @@ export function Sidebar({
         <div style={{ display: "flex", flexDirection: "column", gap: 3, width: "100%" }}>
           {titles.map((title) => {
             const active = title.slug === selectedSlug;
-            const initial = title.name.trim().charAt(0).toUpperCase() || "S";
-            const isBook = title.media_type === "book" || title.media_type === "manga";
 
             return (
               <button
@@ -184,16 +181,13 @@ export function Sidebar({
                 className={`story-item ${active ? "story-item-active" : ""}`}
                 onClick={() => onSelectTitle(title.slug)}
               >
-                {collapsed ? (
-                  <span className="story-monogram">{initial}</span>
-                ) : (
-                  <>
-                    <span style={{ color: "var(--text-muted)", display: "inline-flex" }}>
-                      {isBook ? <BookIcon size={14} /> : <FilmIcon size={14} />}
-                    </span>
-                    <span className="story-label">{title.name}</span>
-                  </>
-                )}
+                <PosterThumb
+                  posterUrl={title.poster_url}
+                  title={title.name}
+                  mediaType={title.media_type}
+                  size="xs"
+                />
+                {!collapsed ? <span className="story-label">{title.name}</span> : null}
               </button>
             );
           })}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { discoverCatalogTitles, fetchSimilarTitles, ingestTitleUnit } from "../../api/client";
 import { PlusIcon, SendIcon } from "../../components/Icons";
+import { PosterThumb } from "../../components/PosterThumb";
 import type {
   CatalogSearchResult,
   MediaTitle,
@@ -86,6 +87,7 @@ export function SimilarTitlesPanel({
         season_number: isEpisodic ? 1 : undefined,
         episode_number: isEpisodic ? 1 : undefined,
         chapter_number: isMovie || isEpisodic ? undefined : 1,
+        poster_url: candidate.poster_url || undefined,
       });
       await onImportedTitle(candidate.slug, unitOrder);
     } catch (err) {
@@ -115,42 +117,50 @@ export function SimilarTitlesPanel({
         ) : (
           <div className="cards-grid">
             {recommendations.map((rec) => (
-              <article key={rec.slug} className="msg-card" data-testid="similar-card">
-                <div className="panel-header" style={{ marginBottom: 8 }}>
-                  <strong style={{ fontSize: "0.95rem" }}>{rec.name}</strong>
-                  <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                    <span className="pill">{rec.media_type.replace("_", " ")}</span>
-                    <span className="pill pill-accent">
-                      {Math.round(rec.similarity_score * 100)}% match
-                    </span>
-                  </div>
-                </div>
-
-                <p style={{ margin: "0 0 8px", fontSize: "0.84rem", color: "var(--text-primary)", lineHeight: 1.5 }}>
-                  {rec.description}
-                </p>
-
-                <p className="muted-note" style={{ marginBottom: 10 }}>
-                  {rec.match_reason}
-                </p>
-
-                <div className="panel-header" style={{ marginBottom: 0 }}>
-                  <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
-                    {rec.genres.slice(0, 3).map((g) => (
-                      <span key={g} className="pill">
-                        {g}
+              <article key={rec.slug} className="msg-card poster-card" data-testid="similar-card">
+                <PosterThumb
+                  posterUrl={rec.poster_url}
+                  title={rec.name}
+                  mediaType={rec.media_type}
+                  size="lg"
+                />
+                <div className="poster-card-body">
+                  <div className="panel-header" style={{ marginBottom: 8 }}>
+                    <strong style={{ fontSize: "0.95rem" }}>{rec.name}</strong>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <span className="pill">{rec.media_type.replace("_", " ")}</span>
+                      <span className="pill pill-accent">
+                        {Math.round(rec.similarity_score * 100)}% match
                       </span>
-                    ))}
+                    </div>
                   </div>
-                  {rec.in_library ? (
-                    <button
-                      type="button"
-                      className="btn btn-compact"
-                      onClick={() => onSelectTitle(rec.slug)}
-                    >
-                      Open in Library
-                    </button>
-                  ) : null}
+
+                  <p style={{ margin: "0 0 8px", fontSize: "0.84rem", color: "var(--text-primary)", lineHeight: 1.5 }}>
+                    {rec.description}
+                  </p>
+
+                  <p className="muted-note" style={{ marginBottom: 10 }}>
+                    {rec.match_reason}
+                  </p>
+
+                  <div className="panel-header" style={{ marginBottom: 0 }}>
+                    <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+                      {rec.genres.slice(0, 3).map((g) => (
+                        <span key={g} className="pill">
+                          {g}
+                        </span>
+                      ))}
+                    </div>
+                    {rec.in_library ? (
+                      <button
+                        type="button"
+                        className="btn btn-compact"
+                        onClick={() => onSelectTitle(rec.slug)}
+                      >
+                        Open in Library
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               </article>
             ))}
@@ -186,26 +196,34 @@ export function SimilarTitlesPanel({
         {searchResults.length > 0 ? (
           <div className="cards-grid" style={{ marginTop: 14 }}>
             {searchResults.map((item) => (
-              <div key={item.external_id} className="msg-card">
-                <div className="panel-header" style={{ marginBottom: 6 }}>
-                  <strong style={{ fontSize: "0.92rem" }}>
-                    {item.name}
-                    {item.release_year ? ` (${item.release_year})` : ""}
-                  </strong>
-                  <span className="pill">{item.media_type.replace("_", " ")}</span>
+              <div key={item.external_id} className="msg-card poster-card">
+                <PosterThumb
+                  posterUrl={item.poster_url}
+                  title={item.name}
+                  mediaType={item.media_type}
+                  size="md"
+                />
+                <div className="poster-card-body">
+                  <div className="panel-header" style={{ marginBottom: 6 }}>
+                    <strong style={{ fontSize: "0.92rem" }}>
+                      {item.name}
+                      {item.release_year ? ` (${item.release_year})` : ""}
+                    </strong>
+                    <span className="pill">{item.media_type.replace("_", " ")}</span>
+                  </div>
+                  <p className="muted-note" style={{ marginBottom: 10 }}>
+                    {item.description}
+                  </p>
+                  <button
+                    type="button"
+                    className="btn btn-compact"
+                    disabled={importingSlug === item.slug}
+                    onClick={() => void handleImportCandidate(item)}
+                  >
+                    <PlusIcon size={12} />
+                    {importingSlug === item.slug ? "Importing..." : "Add to Library"}
+                  </button>
                 </div>
-                <p className="muted-note" style={{ marginBottom: 10 }}>
-                  {item.description}
-                </p>
-                <button
-                  type="button"
-                  className="btn btn-compact"
-                  disabled={importingSlug === item.slug}
-                  onClick={() => void handleImportCandidate(item)}
-                >
-                  <PlusIcon size={12} />
-                  {importingSlug === item.slug ? "Importing..." : "Add to Library"}
-                </button>
               </div>
             ))}
           </div>

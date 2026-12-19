@@ -9,6 +9,7 @@ export interface MediaTitle {
   media_type: MediaType;
   description: string;
   created_at: string;
+  poster_url?: string | null;
 }
 
 export interface MediaUnit {
@@ -128,6 +129,7 @@ export interface IngestUnitPayload {
   season_number?: number;
   episode_number?: number;
   chapter_number?: number;
+  poster_url?: string | null;
 }
 
 export interface IngestSyncResponse {

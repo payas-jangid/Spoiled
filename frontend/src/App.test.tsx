@@ -65,6 +65,7 @@ describe("Spoiled App UI", () => {
             media_type: "tv_show",
             description: "Signal Bay mystery.",
             created_at: "2026-12-01T00:00:00Z",
+            poster_url: "/posters/clockwork-paradox.svg",
           },
         ]);
       }
@@ -195,6 +196,7 @@ describe("Spoiled App UI", () => {
               similarity_score: 0.91,
               source: "local_pgvector",
               in_library: true,
+              poster_url: "/posters/glass-observatory.svg",
             },
           ],
         });
@@ -209,6 +211,7 @@ describe("Spoiled App UI", () => {
       expect(screen.getByTestId("cursor-badge")).toHaveTextContent("S01E02");
     });
     expect(screen.getByText(/1 future unit locked/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("img", { name: "The Clockwork Paradox poster" })).toHaveLength(2);
 
     const collapseBtn = screen.getByRole("button", { name: /collapse sidebar/i });
     fireEvent.click(collapseBtn);
@@ -253,6 +256,10 @@ describe("Spoiled App UI", () => {
       expect(screen.getByText("The Glass Observatory")).toBeInTheDocument();
     });
     expect(screen.getByText(/91% match/i)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "The Glass Observatory poster" })).toHaveAttribute(
+      "src",
+      "/posters/glass-observatory.svg"
+    );
     expect(fetchMock).toHaveBeenCalled();
   });
 });
