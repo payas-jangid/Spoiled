@@ -40,6 +40,7 @@ def deserialize_ingestion_job(raw_payload: str) -> IngestionJob:
         season_number=data.get("season_number"),
         episode_number=data.get("episode_number"),
         chapter_number=data.get("chapter_number"),
+        poster_url=data.get("poster_url"),
     )
 
 

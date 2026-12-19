@@ -13,7 +13,7 @@ from app.container import (
     get_title_repository,
 )
 from app.domain.errors import InvalidProgressError, UnsupportedSourceError
-from app.domain.models import IngestionJob, MediaType
+from app.domain.models import IngestionJob, MediaTitle, MediaType
 from app.domain.ports import IngestionQueue, TitleRepository
 from app.services.ingestion import IngestionService
 
@@ -29,6 +29,7 @@ class TitleResponse(BaseModel):
     media_type: MediaType
     description: str
     created_at: datetime
+    poster_url: str | None = None
 
 
 class UnitResponse(BaseModel):
@@ -58,7 +59,21 @@ class IngestRequest(BaseModel):
     season_number: int | None = Field(default=None, ge=1)
     episode_number: int | None = Field(default=None, ge=1)
     chapter_number: int | None = Field(default=None, ge=1)
+    poster_url: str | None = Field(default=None, max_length=512)
     async_mode: bool = False
+
+
+class UpdatePosterRequest(BaseModel):
+    """Payload to set or replace cover/poster art on an indexed title."""
+
+    poster_url: str = Field(min_length=1, max_length=512)
+
+
+def _clean_poster_url(value: str | None) -> str | None:
+    if value is None:
+        return None
+    cleaned = value.strip()
+    return cleaned or None
 
 
 class IngestSyncResponse(BaseModel):
@@ -95,9 +110,51 @@ async def list_titles(
             media_type=t.media_type,
             description=t.description,
             created_at=t.created_at,
+            poster_url=t.poster_url,
         )
         for t in titles
     ]
+
+
+@router.patch("/{slug}/poster", response_model=TitleResponse)
+async def update_title_poster(
+    slug: str,
+    body: UpdatePosterRequest,
+    title_repo: TitleRepository = Depends(get_title_repository),
+) -> TitleResponse:
+    """Attach or update poster/cover artwork URL for an existing title."""
+    title = await title_repo.get_title_by_slug(slug)
+    if title is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Title '{slug}' not found",
+        )
+    poster_url = _clean_poster_url(body.poster_url)
+    if poster_url is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="poster_url must not be empty",
+        )
+    updated = await title_repo.upsert_title(
+        MediaTitle(
+            id=title.id,
+            slug=title.slug,
+            name=title.name,
+            media_type=title.media_type,
+            description=title.description,
+            created_at=title.created_at,
+            poster_url=poster_url,
+        )
+    )
+    return TitleResponse(
+        id=updated.id,
+        slug=updated.slug,
+        name=updated.name,
+        media_type=updated.media_type,
+        description=updated.description,
+        created_at=updated.created_at,
+        poster_url=updated.poster_url,
+    )
 
 
 @router.get("/{slug}/units", response_model=list[UnitResponse])
@@ -154,6 +211,7 @@ async def ingest_unit(
             season_number=body.season_number,
             episode_number=body.episode_number,
             chapter_number=body.chapter_number,
+            poster_url=_clean_poster_url(body.poster_url),
         )
     except InvalidProgressError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc

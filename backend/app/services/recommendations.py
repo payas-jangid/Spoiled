@@ -132,6 +132,7 @@ class RecommendationService:
                     similarity_score=round(min(0.98, max(0.50, 0.50 + score * 0.48)), 4),
                     source="local_pgvector",
                     in_library=True,
+                    poster_url=peer_title.poster_url,
                 )
             )
 
