@@ -23,6 +23,7 @@ def _to_domain_title(row: MediaTitleORM) -> MediaTitle:
         media_type=MediaType(row.media_type),
         description=row.description,
         created_at=row.created_at,
+        poster_url=row.poster_url,
     )
 
 
@@ -66,26 +67,27 @@ class PostgresTitleRepository:
         self._session_factory = session_factory
 
     async def upsert_title(self, title: MediaTitle) -> MediaTitle:
-        stmt = (
-            pg_insert(MediaTitleORM)
-            .values(
-                id=title.id,
-                slug=title.slug,
-                name=title.name,
-                media_type=str(title.media_type),
-                description=title.description,
-                created_at=title.created_at,
-            )
-            .on_conflict_do_update(
-                index_elements=["slug"],
-                set_={
-                    "name": title.name,
-                    "media_type": str(title.media_type),
-                    "description": title.description,
-                },
-            )
-            .returning(MediaTitleORM)
+        insert_stmt = pg_insert(MediaTitleORM).values(
+            id=title.id,
+            slug=title.slug,
+            name=title.name,
+            media_type=str(title.media_type),
+            description=title.description,
+            poster_url=title.poster_url,
+            created_at=title.created_at,
         )
+        stmt = insert_stmt.on_conflict_do_update(
+            index_elements=["slug"],
+            set_={
+                "name": title.name,
+                "media_type": str(title.media_type),
+                "description": title.description,
+                "poster_url": func.coalesce(
+                    insert_stmt.excluded.poster_url,
+                    MediaTitleORM.poster_url,
+                ),
+            },
+        ).returning(MediaTitleORM)
         async with self._session_factory() as session:
             row = (await session.execute(stmt)).scalar_one()
             await session.commit()

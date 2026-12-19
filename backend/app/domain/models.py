@@ -93,6 +93,7 @@ class MediaTitle:
     description: str = ""
     id: UUID = field(default_factory=uuid4)
     created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    poster_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -172,6 +173,7 @@ class IngestionJob:
     season_number: int | None = None
     episode_number: int | None = None
     chapter_number: int | None = None
+    poster_url: str | None = None
     job_id: UUID = field(default_factory=uuid4)
 
     def __post_init__(self) -> None:
