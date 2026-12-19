@@ -4,6 +4,7 @@
     "name": "A Study in Scarlet",
     "media_type": "book",
     "description": "Arthur Conan Doyle's first Sherlock Holmes mystery, spanning Baker Street to the Brixton murder.",
+    "poster_url": "/posters/study-in-scarlet.svg",
     "units": [
       {
         "unit_order": 1,
@@ -52,6 +53,7 @@
     "name": "The Clockwork Paradox",
     "media_type": "tv_show",
     "description": "An original coastal sci-fi mystery about frozen time loops, missing researchers, and buried 1994 archives.",
+    "poster_url": "/posters/clockwork-paradox.svg",
     "units": [
       {
         "unit_order": 10001,
@@ -96,6 +98,7 @@
     "name": "The Glass Observatory",
     "media_type": "movie",
     "description": "A snowbound mountain thriller following an astrophysicist who intercepts recurring acoustic echoes from an abandoned Alpine telescope.",
+    "poster_url": "/posters/glass-observatory.svg",
     "units": [
       {
         "unit_order": 15,
