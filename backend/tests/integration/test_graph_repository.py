@@ -51,7 +51,12 @@ async def test_postgres_graph_repository_enforces_reveal_and_expiry_bounds() -> 
             cursor=s1e1,
             payload=ExtractedGraphPayload(
                 entities=(
-                    ExtractedEntity("Julian", "character", "Friendly watchmaker"),
+                    ExtractedEntity(
+                        "Julian",
+                        "character",
+                        "Friendly watchmaker",
+                        image_url="/characters/julian.svg",
+                    ),
                     ExtractedEntity("Signal Bay", "location", "Coastal town"),
                 ),
                 relations=(
@@ -102,10 +107,13 @@ async def test_postgres_graph_repository_enforces_reveal_and_expiry_bounds() -> 
         assert {e.canonical_name for e in early.entities} == {"Julian", "Signal Bay"}
         julian_early = next(e for e in early.entities if e.canonical_name == "Julian")
         assert julian_early.introduced_at_unit_order == s1e1.unit_order
+        assert julian_early.image_url == "/characters/julian.svg"
         assert [r.relation_type for r in early.relations] == ["lives_in"]
 
         late = await graph_service.get_graph(slug, s2e1)
         assert {e.canonical_name for e in late.entities} == {"Julian", "Mateo", "Signal Bay"}
+        julian_late = next(e for e in late.entities if e.canonical_name == "Julian")
+        assert julian_late.image_url == "/characters/julian.svg"
         assert [r.relation_type for r in late.relations] == ["secretly_is"]
     finally:
         if title_id is not None:

@@ -6,8 +6,8 @@
         "unit_order": 1,
         "unit_label": "Ch. 1",
         "entities": [
-          {"name": "John Watson", "entity_type": "character", "description": "Army surgeon invalided home from Afghanistan."},
-          {"name": "Sherlock Holmes", "entity_type": "character", "description": "Eccentric chemist and consulting detective at 221B Baker Street."},
+          {"name": "John Watson", "entity_type": "character", "description": "Army surgeon invalided home from Afghanistan.", "image_url": "/characters/john-watson.svg"},
+          {"name": "Sherlock Holmes", "entity_type": "character", "description": "Eccentric chemist and consulting detective at 221B Baker Street.", "image_url": "/characters/sherlock-holmes.svg"},
           {"name": "221B Baker Street", "entity_type": "location", "description": "Shared London lodgings of Holmes and Watson."}
         ],
         "relations": [
@@ -19,8 +19,8 @@
         "unit_order": 3,
         "unit_label": "Ch. 3",
         "entities": [
-          {"name": "Enoch Drebber", "entity_type": "character", "description": "American found dead at 3 Lauriston Gardens with no visible wounds."},
-          {"name": "Inspector Lestrade", "entity_type": "character", "description": "Scotland Yard detective working the Brixton murder."},
+          {"name": "Enoch Drebber", "entity_type": "character", "description": "American found dead at 3 Lauriston Gardens with no visible wounds.", "image_url": "/characters/enoch-drebber.svg"},
+          {"name": "Inspector Lestrade", "entity_type": "character", "description": "Scotland Yard detective working the Brixton murder.", "image_url": "/characters/inspector-lestrade.svg"},
           {"name": "Wedding Ring", "entity_type": "artifact", "description": "Plain gold ring discovered beneath Drebber's body."}
         ],
         "relations": [
@@ -32,8 +32,8 @@
         "unit_order": 5,
         "unit_label": "Ch. 5",
         "entities": [
-          {"name": "Jefferson Hope", "entity_type": "character", "description": "London cabman who orchestrated the Brixton revenge killings."},
-          {"name": "Lucy Ferrier", "entity_type": "character", "description": "Woman whose tragic death twenty years earlier in Utah drove the killings."}
+          {"name": "Jefferson Hope", "entity_type": "character", "description": "London cabman who orchestrated the Brixton revenge killings.", "image_url": "/characters/jefferson-hope.svg"},
+          {"name": "Lucy Ferrier", "entity_type": "character", "description": "Woman whose tragic death twenty years earlier in Utah drove the killings.", "image_url": "/characters/lucy-ferrier.svg"}
         ],
         "relations": [
           {"source_name": "Jefferson Hope", "target_name": "Enoch Drebber", "relation_type": "poisoned", "summary": "Forced Drebber to choose between two pills to avenge Lucy Ferrier."},
@@ -50,9 +50,9 @@
         "unit_order": 10001,
         "unit_label": "S01E01",
         "entities": [
-          {"name": "Elena Vance", "entity_type": "character", "description": "Signal Bay investigator noticing every mechanical clock stopped at 04:17."},
-          {"name": "Dr. Aris Thorne", "entity_type": "character", "description": "Research lead warning locals away from the sealed lighthouse tunnel."},
-          {"name": "Julian", "entity_type": "character", "description": "Quiet Signal Bay watchmaker holding a cracked brass regulator."},
+          {"name": "Elena Vance", "entity_type": "character", "description": "Signal Bay investigator noticing every mechanical clock stopped at 04:17.", "image_url": "/characters/elena-vance.svg"},
+          {"name": "Dr. Aris Thorne", "entity_type": "character", "description": "Research lead warning locals away from the sealed lighthouse tunnel.", "image_url": "/characters/dr-aris-thorne.svg"},
+          {"name": "Julian", "entity_type": "character", "description": "Quiet Signal Bay watchmaker holding a cracked brass regulator.", "image_url": "/characters/julian.svg"},
           {"name": "Brass Regulator", "entity_type": "artifact", "description": "Cracked mechanical regulator bearing strange inner markings."}
         ],
         "relations": [
@@ -64,7 +64,7 @@
         "unit_order": 10002,
         "unit_label": "S01E02",
         "entities": [
-          {"name": "Detective Maya Lin", "entity_type": "character", "description": "Detective inspecting corrupted lighthouse CCTV footage."}
+          {"name": "Detective Maya Lin", "entity_type": "character", "description": "Detective inspecting corrupted lighthouse CCTV footage.", "image_url": "/characters/detective-maya-lin.svg"}
         ],
         "relations": [
           {"source_name": "Detective Maya Lin", "target_name": "Elena Vance", "relation_type": "shares_footage_with", "summary": "Recovers CCTV showing a hooded figure entering twelve minutes early."},
@@ -85,7 +85,7 @@
         "unit_order": 20001,
         "unit_label": "S02E01",
         "entities": [
-          {"name": "Mateo", "entity_type": "character", "description": "Elena's older brother presumed lost during the 1994 geomagnetic incident."},
+          {"name": "Mateo", "entity_type": "character", "description": "Elena's older brother presumed lost during the 1994 geomagnetic incident.", "image_url": "/characters/mateo.svg"},
           {"name": "Containment Core", "entity_type": "artifact", "description": "Lighthouse Foundation core deliberately sabotaged in 1994."}
         ],
         "relations": [
@@ -102,8 +102,8 @@
         "unit_order": 15,
         "unit_label": "00:15:00",
         "entities": [
-          {"name": "Clara Hayes", "entity_type": "character", "description": "Astrophysicist investigating acoustic anomalies atop the Alpine peak."},
-          {"name": "Marcus Reyes", "entity_type": "character", "description": "Station sound technician monitoring the midnight hydrophone logs."},
+          {"name": "Clara Hayes", "entity_type": "character", "description": "Astrophysicist investigating acoustic anomalies atop the Alpine peak.", "image_url": "/characters/clara-hayes.svg"},
+          {"name": "Marcus Reyes", "entity_type": "character", "description": "Station sound technician monitoring the midnight hydrophone logs.", "image_url": "/characters/marcus-reyes.svg"},
           {"name": "Glass Dome", "entity_type": "location", "description": "Abandoned mountain telescope observatory unlocked from within."}
         ],
         "relations": [
@@ -115,7 +115,7 @@
         "unit_order": 42,
         "unit_label": "00:42:00",
         "entities": [
-          {"name": "Victor Hale", "entity_type": "character", "description": "Missing project director who forged his own evacuation log."},
+          {"name": "Victor Hale", "entity_type": "character", "description": "Missing project director who forged his own evacuation log.", "image_url": "/characters/victor-hale.svg"},
           {"name": "Frequency Prisms", "entity_type": "artifact", "description": "Crates of sealed optical prisms stamped 1998 hidden in the cryo-vault."}
         ],
         "relations": [

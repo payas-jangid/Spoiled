@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="32%" r="68%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#090d12" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="frame">
+      <rect width="120" height="120" rx="14"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#frame)">
+    <rect width="120" height="120" fill="#090d12"/>
+    <rect width="120" height="120" fill="url(#g)"/>
+    <circle cx="60" cy="54" r="18" fill="#18181f" stroke="#7dd3fc" stroke-opacity="0.55" stroke-width="1.2"/>
+    <path d="M22 122 C24 91, 40 80, 60 80 C80 80, 96 91, 98 122 Z" fill="#14141a" stroke="#7dd3fc" stroke-opacity="0.4" stroke-width="1.2"/>
+    <circle cx="60" cy="60" r="39" fill="none" stroke="#7dd3fc" stroke-width="0.9" stroke-opacity="0.35" stroke-dasharray="8 4"/>
+          <path d="M42 94 L60 85 L78 94" fill="none" stroke="#7dd3fc" stroke-width="1.2" stroke-opacity="0.55"/>
+    <text x="60" y="108" text-anchor="middle" fill="#7dd3fc" fill-opacity="0.82" font-family="ui-monospace, SFMono-Regular, monospace" font-size="11" font-weight="600" letter-spacing="0.14em">EV</text>
+  </g>
+  <rect x="0.75" y="0.75" width="118.5" height="118.5" rx="13.5" fill="none" stroke="#7dd3fc" stroke-opacity="0.28" stroke-width="1.2"/>
+</svg>
