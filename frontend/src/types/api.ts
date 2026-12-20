@@ -49,6 +49,7 @@ export interface EntityNode {
   description: string;
   introduced_at_unit_order: number;
   introduced_unit_label: string;
+  image_url?: string | null;
 }
 
 export interface RelationEdge {

@@ -59,7 +59,10 @@ async def test_get_graph_respects_progress_boundary(
         slug="clockwork",
         cursor=ProgressCursor.from_episode(1, 1),
         payload=ExtractedGraphPayload(
-            entities=(ExtractedEntity("Elena Vance"), ExtractedEntity("Julian")),
+            entities=(
+                ExtractedEntity("Elena Vance", image_url="/characters/elena-vance.svg"),
+                ExtractedEntity("Julian"),
+            ),
             relations=(
                 ExtractedRelation(
                     "Julian",
@@ -89,6 +92,8 @@ async def test_get_graph_respects_progress_boundary(
     early_data = early.json()
     assert early_data["cursor_label"] == "S01E01"
     assert {e["canonical_name"] for e in early_data["entities"]} == {"Elena Vance", "Julian"}
+    elena = next(e for e in early_data["entities"] if e["canonical_name"] == "Elena Vance")
+    assert elena["image_url"] == "/characters/elena-vance.svg"
     assert len(early_data["relations"]) == 1
 
     assert late.status_code == 200

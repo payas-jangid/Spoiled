@@ -124,6 +124,7 @@ class StoryEntityORM(Base):
     normalized_name: Mapped[str] = mapped_column(String(128), nullable=False)
     entity_type: Mapped[str] = mapped_column(String(32), nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    image_url: Mapped[str | None] = mapped_column(String(512), nullable=True)
     introduced_at_unit_order: Mapped[int] = mapped_column(Integer, nullable=False)
     introduced_unit_label: Mapped[str] = mapped_column(String(32), nullable=False)
 

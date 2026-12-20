@@ -64,6 +64,7 @@ class LeakyFakeGraphRepo:
                         if entity.introduced_at_unit_order < existing.introduced_at_unit_order
                         else existing.introduced_unit_label
                     ),
+                    image_url=entity.image_url or existing.image_url,
                 )
                 self.entities[key] = merged
                 result.append(merged)

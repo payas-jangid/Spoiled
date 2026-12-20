@@ -147,6 +147,7 @@ async def seed_demo_catalog() -> None:
                             name=e["name"],
                             entity_type=e.get("entity_type", "character"),
                             description=e.get("description", ""),
+                            image_url=e.get("image_url"),
                         )
                         for e in snapshot["entities"]
                     ),
