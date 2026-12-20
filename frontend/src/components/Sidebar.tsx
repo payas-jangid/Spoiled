@@ -3,6 +3,7 @@ import { getMetricsUrl } from "../api/client";
 import type { MediaTitle, MediaType, ReadinessStatus } from "../types/api";
 import {
   AskIcon,
+  CloseIcon,
   GraphNodesIcon,
   PlusIcon,
   RoomsIcon,
@@ -29,6 +30,8 @@ interface SidebarProps {
   activeTab: WorkspaceTab;
   readiness: ReadinessStatus | null;
   collapsed: boolean;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
   onToggleCollapse: () => void;
   onSelectTab: (tab: WorkspaceTab) => void;
   onSelectTitle: (slug: string) => void;
@@ -41,45 +44,67 @@ export function Sidebar({
   activeTab,
   readiness,
   collapsed,
+  mobileOpen = false,
+  onCloseMobile,
   onToggleCollapse,
   onSelectTab,
   onSelectTitle,
   onOpenIngest,
 }: SidebarProps) {
   const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
+  const isCompact = collapsed && !mobileOpen;
   const isReady = readiness?.status === "ready";
   const healthyCount = readiness?.checks.filter((c) => c.healthy).length ?? 0;
   const totalChecks = readiness?.checks.length ?? 0;
 
   return (
-    <aside
-      className={`sidebar ${collapsed ? "sidebar-collapsed" : ""}`}
-      aria-label="Spoiled Sidebar"
-    >
-      <div className="sidebar-top-bar">
-        {!collapsed ? (
-          <div className="sidebar-brand">
-            <div className="brand-mark">
-              <SpoiledLogo size={16} />
+    <>
+      {mobileOpen ? (
+        <div
+          className="sidebar-backdrop"
+          aria-hidden="true"
+          onClick={onCloseMobile}
+        />
+      ) : null}
+      <aside
+        className={`sidebar ${collapsed ? "sidebar-collapsed" : ""} ${
+          mobileOpen ? "sidebar-mobile-open" : ""
+        }`.trim()}
+        aria-label="Spoiled Sidebar"
+      >
+        <div className="sidebar-top-bar">
+          {!isCompact ? (
+            <div className="sidebar-brand">
+              <div className="brand-mark">
+                <SpoiledLogo size={16} />
+              </div>
+              <h1 className="brand-title">Spoiled</h1>
             </div>
-            <h1 className="brand-title">Spoiled</h1>
-          </div>
-        ) : null}
+          ) : null}
 
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          aria-expanded={!collapsed}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onClick={onToggleCollapse}
-        >
-          <SidebarToggleIcon collapsed={collapsed} size={16} />
-        </button>
-      </div>
+          <button
+            type="button"
+            className="icon-btn sidebar-collapse-btn"
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={onToggleCollapse}
+          >
+            <SidebarToggleIcon collapsed={collapsed} size={16} />
+          </button>
+
+          <button
+            type="button"
+            className="icon-btn sidebar-mobile-close"
+            aria-label="Close library menu"
+            onClick={onCloseMobile}
+          >
+            <CloseIcon size={17} />
+          </button>
+        </div>
 
       <nav className="sidebar-section" aria-label="Workspace Views">
-        {!collapsed ? (
+        {!isCompact ? (
           <div className="sidebar-section-head">
             <span className="sidebar-heading">Views</span>
           </div>
@@ -99,7 +124,7 @@ export function Sidebar({
             onClick={() => onSelectTab("qa")}
           >
             <AskIcon size={16} />
-            {!collapsed ? <span>Ask Q&amp;A</span> : null}
+            {!isCompact ? <span>Ask Q&amp;A</span> : null}
           </button>
           <button
             type="button"
@@ -111,7 +136,7 @@ export function Sidebar({
             onClick={() => onSelectTab("graph")}
           >
             <GraphNodesIcon size={16} />
-            {!collapsed ? <span>Character Graph</span> : null}
+            {!isCompact ? <span>Character Graph</span> : null}
           </button>
           <button
             type="button"
@@ -123,7 +148,7 @@ export function Sidebar({
             onClick={() => onSelectTab("watch")}
           >
             <RoomsIcon size={16} />
-            {!collapsed ? <span>Watch-Club</span> : null}
+            {!isCompact ? <span>Watch-Club</span> : null}
           </button>
           <button
             type="button"
@@ -135,7 +160,7 @@ export function Sidebar({
             onClick={() => onSelectTab("trivia")}
           >
             <TriviaIcon size={16} />
-            {!collapsed ? <span>Trivia</span> : null}
+            {!isCompact ? <span>Trivia</span> : null}
           </button>
           <button
             type="button"
@@ -147,13 +172,13 @@ export function Sidebar({
             onClick={() => onSelectTab("similar")}
           >
             <SimilarIcon size={16} />
-            {!collapsed ? <span>Similar</span> : null}
+            {!isCompact ? <span>Similar</span> : null}
           </button>
         </div>
       </nav>
 
       <div className="sidebar-section">
-        {!collapsed ? (
+        {!isCompact ? (
           <div className="sidebar-section-head">
             <span className="sidebar-heading">Library</span>
             <button
@@ -183,7 +208,7 @@ export function Sidebar({
             const active = title.slug === selectedSlug;
             const hasBannerPoster = Boolean(title.poster_url) && !failedPosters[title.poster_url!];
 
-            if (collapsed) {
+            if (isCompact) {
               return (
                 <button
                   key={title.id}
@@ -191,7 +216,10 @@ export function Sidebar({
                   title={title.name}
                   aria-label={title.name}
                   className={`story-item ${active ? "story-item-active" : ""}`}
-                  onClick={() => onSelectTitle(title.slug)}
+                  onClick={() => {
+                    onSelectTitle(title.slug);
+                    onCloseMobile?.();
+                  }}
                 >
                   <PosterThumb
                     posterUrl={title.poster_url}
@@ -210,7 +238,10 @@ export function Sidebar({
                 title={title.name}
                 aria-label={title.name}
                 className={`story-banner ${active ? "story-banner-active" : ""}`}
-                onClick={() => onSelectTitle(title.slug)}
+                onClick={() => {
+                  onSelectTitle(title.slug);
+                  onCloseMobile?.();
+                }}
               >
                 {hasBannerPoster ? (
                   <img
@@ -247,9 +278,9 @@ export function Sidebar({
           title={readiness ? `API Ready (${healthyCount}/${totalChecks})` : "Backend Offline"}
         >
           <span className={`status-dot ${isReady ? "status-dot-ready" : "status-dot-warn"}`} />
-          {!collapsed ? (readiness ? `Ready (${healthyCount}/${totalChecks})` : "Offline") : null}
+          {!isCompact ? (readiness ? `Ready (${healthyCount}/${totalChecks})` : "Offline") : null}
         </span>
-        {!collapsed ? (
+        {!isCompact ? (
           <a
             className="btn-ghost"
             style={{ padding: "2px 6px", fontSize: "0.74rem" }}
@@ -262,5 +293,6 @@ export function Sidebar({
         ) : null}
       </div>
     </aside>
+    </>
   );
 }
