@@ -255,6 +255,7 @@ class StoryEntity:
     introduced_unit_label: str
     description: str = ""
     id: UUID = field(default_factory=uuid4)
+    image_url: str | None = None
 
     def __post_init__(self) -> None:
         if self.introduced_at_unit_order < 1:
@@ -315,6 +316,7 @@ class ExtractedEntity:
     name: str
     entity_type: str = "character"
     description: str = ""
+    image_url: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

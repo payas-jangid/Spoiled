@@ -21,6 +21,7 @@ def _to_domain_entity(row: StoryEntityORM) -> StoryEntity:
         description=row.description,
         introduced_at_unit_order=row.introduced_at_unit_order,
         introduced_unit_label=row.introduced_unit_label,
+        image_url=row.image_url,
     )
 
 
@@ -66,6 +67,7 @@ class PostgresGraphRepository:
                 "normalized_name": normalize_entity_name(entity.canonical_name),
                 "entity_type": entity.entity_type,
                 "description": entity.description,
+                "image_url": entity.image_url,
                 "introduced_at_unit_order": entity.introduced_at_unit_order,
                 "introduced_unit_label": entity.introduced_unit_label,
             }
@@ -89,6 +91,10 @@ class PostgresGraphRepository:
                 "description": case(
                     (StoryEntityORM.description == "", stmt.excluded.description),
                     else_=StoryEntityORM.description,
+                ),
+                "image_url": func.coalesce(
+                    stmt.excluded.image_url,
+                    StoryEntityORM.image_url,
                 ),
             },
         ).returning(StoryEntityORM)

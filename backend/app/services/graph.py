@@ -92,6 +92,7 @@ class GraphService:
                 description=item.description,
                 introduced_at_unit_order=cursor.unit_order,
                 introduced_unit_label=cursor.label,
+                image_url=item.image_url,
             )
 
         for rel in payload.relations:

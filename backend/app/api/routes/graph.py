@@ -21,6 +21,7 @@ class EntityNodeDTO(BaseModel):
     description: str
     introduced_at_unit_order: int
     introduced_unit_label: str
+    image_url: str | None = None
 
 
 class RelationEdgeDTO(BaseModel):
@@ -92,6 +93,7 @@ async def get_character_graph(
                 description=e.description,
                 introduced_at_unit_order=e.introduced_at_unit_order,
                 introduced_unit_label=e.introduced_unit_label,
+                image_url=e.image_url,
             )
             for e in graph.entities
         ],
