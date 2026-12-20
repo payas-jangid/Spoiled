@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
-import { fetchReadiness, fetchTitles, fetchTitleUnits } from "./api/client";
-import { ProgressHeader } from "./components/ProgressHeader";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { fetchCharacterGraph, fetchReadiness, fetchTitles, fetchTitleUnits } from "./api/client";
 import { Sidebar, type WorkspaceTab } from "./components/Sidebar";
+import { StoryHero } from "./components/StoryHero";
 import { CharacterGraphPanel } from "./features/graph/CharacterGraphPanel";
 import { IngestModal } from "./features/ingest/IngestModal";
 import { QaWorkspace } from "./features/qa/QaWorkspace";
 import { SimilarTitlesPanel } from "./features/similar/SimilarTitlesPanel";
 import { TriviaPanel } from "./features/trivia/TriviaPanel";
 import { WatchClubPanel } from "./features/watch-club/WatchClubPanel";
-import type { MediaTitle, MediaUnit, ReadinessStatus } from "./types/api";
+import type { MediaTitle, MediaUnit, ReadinessStatus, StoryGraph } from "./types/api";
 
 export default function App() {
   const [readiness, setReadiness] = useState<ReadinessStatus | null>(null);
@@ -16,6 +16,10 @@ export default function App() {
   const [selectedSlug, setSelectedSlug] = useState<string>("");
   const [units, setUnits] = useState<MediaUnit[]>([]);
   const [selectedUnitOrder, setSelectedUnitOrder] = useState<number | null>(null);
+  const [graph, setGraph] = useState<StoryGraph | null>(null);
+  const [graphLoading, setGraphLoading] = useState(false);
+  const [graphError, setGraphError] = useState<string | null>(null);
+  const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("qa");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
@@ -63,6 +67,7 @@ export default function App() {
   async function handleSelectTitle(slug: string) {
     if (slug === selectedSlug) return;
     setSelectedSlug(slug);
+    setSelectedEntityId(null);
     setLoadingError(null);
     try {
       const unitList = await fetchTitleUnits(slug);
@@ -75,7 +80,61 @@ export default function App() {
   }
 
   const activeTitle = titles.find((t) => t.slug === selectedSlug) ?? null;
-  const activeUnit = units.find((u) => u.unit_order === selectedUnitOrder) ?? units[0] ?? null;
+  const activeTitleUnits = useMemo(
+    () => (activeTitle ? units.filter((u) => u.title_id === activeTitle.id) : []),
+    [activeTitle?.id, units]
+  );
+  const activeUnit =
+    activeTitleUnits.find((u) => u.unit_order === selectedUnitOrder) ??
+    activeTitleUnits[0] ??
+    null;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!activeTitle || !activeUnit) {
+      setGraph(null);
+      setGraphError(null);
+      setGraphLoading(false);
+      return;
+    }
+
+    setGraphLoading(true);
+    setGraphError(null);
+    fetchCharacterGraph(activeTitle.slug, activeUnit.unit_order, activeUnit.label)
+      .then((data) => {
+        if (cancelled) return;
+        setGraph(data);
+        setSelectedEntityId((prev) =>
+          prev && data.entities.some((e) => e.id === prev)
+            ? prev
+            : data.entities.find((e) => e.entity_type === "character")?.id ??
+              data.entities[0]?.id ??
+              null
+        );
+      })
+      .catch((err: Error) => {
+        if (cancelled) return;
+        setGraph(null);
+        setGraphError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setGraphLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTitle?.slug, activeUnit?.unit_order, activeUnit?.label]);
+
+  const introducedCharacters = useMemo(
+    () => (graph?.entities ?? []).filter((e) => e.entity_type === "character"),
+    [graph?.entities]
+  );
+
+  function handleInspectCharacter(entityId: string) {
+    setSelectedEntityId(entityId);
+    setActiveTab("graph");
+  }
 
   return (
     <div className={`app-layout ${sidebarCollapsed ? "app-layout-collapsed" : ""}`}>
@@ -92,13 +151,6 @@ export default function App() {
       />
 
       <div className="main-column">
-        <ProgressHeader
-          title={activeTitle}
-          units={units}
-          currentUnit={activeUnit}
-          onSelectUnitOrder={setSelectedUnitOrder}
-        />
-
         <main className="workspace-body">
           {loadingError ? (
             <div className="panel" role="alert" style={{ borderColor: "var(--status-warn-border)" }}>
@@ -106,16 +158,34 @@ export default function App() {
             </div>
           ) : null}
 
+          <StoryHero
+            title={activeTitle}
+            units={activeTitleUnits}
+            currentUnit={activeUnit}
+            characters={introducedCharacters}
+            charactersLoading={graphLoading}
+            onSelectUnitOrder={setSelectedUnitOrder}
+            onInspectCharacter={handleInspectCharacter}
+          />
+
           <div key={activeTab} className="view-transition">
             {activeTab === "qa" ? <QaWorkspace title={activeTitle} currentUnit={activeUnit} /> : null}
             {activeTab === "graph" ? (
-              <CharacterGraphPanel title={activeTitle} currentUnit={activeUnit} />
+              <CharacterGraphPanel
+                title={activeTitle}
+                currentUnit={activeUnit}
+                graph={graph}
+                loading={graphLoading}
+                error={graphError}
+                selectedEntityId={selectedEntityId}
+                onSelectEntityId={setSelectedEntityId}
+              />
             ) : null}
             {activeTab === "watch" ? (
-              <WatchClubPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+              <WatchClubPanel title={activeTitle} units={activeTitleUnits} currentUnit={activeUnit} />
             ) : null}
             {activeTab === "trivia" ? (
-              <TriviaPanel title={activeTitle} units={units} currentUnit={activeUnit} />
+              <TriviaPanel title={activeTitle} units={activeTitleUnits} currentUnit={activeUnit} />
             ) : null}
             {activeTab === "similar" ? (
               <SimilarTitlesPanel

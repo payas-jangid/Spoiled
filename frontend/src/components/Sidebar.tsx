@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { getMetricsUrl } from "../api/client";
-import type { MediaTitle, ReadinessStatus } from "../types/api";
+import type { MediaTitle, MediaType, ReadinessStatus } from "../types/api";
 import {
   AskIcon,
   GraphNodesIcon,
@@ -13,6 +14,14 @@ import {
 import { PosterThumb } from "./PosterThumb";
 
 export type WorkspaceTab = "qa" | "graph" | "watch" | "trivia" | "similar";
+
+const MEDIA_LABELS: Record<MediaType, string> = {
+  tv_show: "TV Show",
+  anime: "Anime",
+  movie: "Movie",
+  book: "Book",
+  manga: "Manga",
+};
 
 interface SidebarProps {
   titles: MediaTitle[];
@@ -37,6 +46,7 @@ export function Sidebar({
   onSelectTitle,
   onOpenIngest,
 }: SidebarProps) {
+  const [failedPosters, setFailedPosters] = useState<Record<string, boolean>>({});
   const isReady = readiness?.status === "ready";
   const healthyCount = readiness?.checks.filter((c) => c.healthy).length ?? 0;
   const totalChecks = readiness?.checks.length ?? 0;
@@ -168,9 +178,30 @@ export function Sidebar({
           </button>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 3, width: "100%" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 7, width: "100%" }}>
           {titles.map((title) => {
             const active = title.slug === selectedSlug;
+            const hasBannerPoster = Boolean(title.poster_url) && !failedPosters[title.poster_url!];
+
+            if (collapsed) {
+              return (
+                <button
+                  key={title.id}
+                  type="button"
+                  title={title.name}
+                  aria-label={title.name}
+                  className={`story-item ${active ? "story-item-active" : ""}`}
+                  onClick={() => onSelectTitle(title.slug)}
+                >
+                  <PosterThumb
+                    posterUrl={title.poster_url}
+                    title={title.name}
+                    mediaType={title.media_type}
+                    size="sm"
+                  />
+                </button>
+              );
+            }
 
             return (
               <button
@@ -178,16 +209,32 @@ export function Sidebar({
                 type="button"
                 title={title.name}
                 aria-label={title.name}
-                className={`story-item ${active ? "story-item-active" : ""}`}
+                className={`story-banner ${active ? "story-banner-active" : ""}`}
                 onClick={() => onSelectTitle(title.slug)}
               >
-                <PosterThumb
-                  posterUrl={title.poster_url}
-                  title={title.name}
-                  mediaType={title.media_type}
-                  size="xs"
-                />
-                {!collapsed ? <span className="story-label">{title.name}</span> : null}
+                {hasBannerPoster ? (
+                  <img
+                    src={title.poster_url!}
+                    alt={`${title.name} poster`}
+                    className="story-banner-bg"
+                    loading="lazy"
+                    onError={() =>
+                      setFailedPosters((prev) => ({
+                        ...prev,
+                        [title.poster_url!]: true,
+                      }))
+                    }
+                  />
+                ) : (
+                  <span className="story-banner-fallback" aria-hidden="true">
+                    {title.name.trim().charAt(0).toUpperCase() || "S"}
+                  </span>
+                )}
+                <span className="story-banner-scrim" aria-hidden="true" />
+                <span className="story-banner-content">
+                  <span className="story-banner-title">{title.name}</span>
+                  <span className="story-banner-type">{MEDIA_LABELS[title.media_type]}</span>
+                </span>
               </button>
             );
           })}

@@ -134,6 +134,7 @@ describe("Spoiled App UI", () => {
               description: "Signal Bay investigator.",
               introduced_at_unit_order: 10001,
               introduced_unit_label: "S01E01",
+              image_url: "/characters/elena-vance.svg",
             },
             {
               id: "e2",
@@ -142,6 +143,7 @@ describe("Spoiled App UI", () => {
               description: "Watchmaker holding the brass regulator.",
               introduced_at_unit_order: 10001,
               introduced_unit_label: "S01E01",
+              image_url: "/characters/julian.svg",
             },
           ],
           relations: [
@@ -212,6 +214,13 @@ describe("Spoiled App UI", () => {
     });
     expect(screen.getByText(/1 future unit locked/i)).toBeInTheDocument();
     expect(screen.getAllByRole("img", { name: "The Clockwork Paradox poster" })).toHaveLength(2);
+    expect(screen.getByText("Signal Bay mystery.")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByRole("img", { name: "Elena Vance portrait" })).toHaveAttribute(
+        "src",
+        "/characters/elena-vance.svg"
+      );
+    });
 
     const collapseBtn = screen.getByRole("button", { name: /collapse sidebar/i });
     fireEvent.click(collapseBtn);
@@ -240,7 +249,8 @@ describe("Spoiled App UI", () => {
     await waitFor(() => {
       expect(screen.getByRole("img", { name: /character relationship graph/i })).toBeInTheDocument();
     });
-    expect(screen.getAllByText("Elena Vance").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("Elena Vance").length).toBeGreaterThanOrEqual(3);
+    expect(screen.getAllByRole("img", { name: "Elena Vance portrait" }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Hands Elena the cracked brass regulator.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("tab", { name: /trivia/i }));

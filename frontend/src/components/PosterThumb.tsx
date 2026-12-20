@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { MediaType } from "../types/api";
 
-export type PosterSize = "xs" | "sm" | "md" | "lg";
+export type PosterSize = "xs" | "sm" | "md" | "lg" | "hero";
 
 interface PosterThumbProps {
   posterUrl?: string | null;
@@ -52,7 +52,7 @@ export function PosterThumb({
       ) : (
         <span className="poster-fallback">
           <span className="poster-fallback-initial">{initial}</span>
-          {size === "md" || size === "lg" ? (
+          {size === "md" || size === "lg" || size === "hero" ? (
             <span className="poster-fallback-tag">
               {mediaType ? FORMAT_TAG[mediaType] : "STORY"}
             </span>
