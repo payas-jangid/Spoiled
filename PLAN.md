@@ -179,6 +179,13 @@ Before writing feature code, every contributor/module must follow these rules so
 - [x] Replace compact header with `StoryHero` displaying a large `168×252px` `2:3` poster, full untruncated description, integrated progress controls, and clickable **Characters introduced so far** portrait strip
 - [x] Upgrade `CharacterGraphPanel` with circular SVG portrait nodes, Inspector portrait avatar, and a **Characters Introduced So Far** portrait card grid
 
+### Phase 11 — Mobile-First Responsive Interface
+**Objective:** Make every Spoiled flow comfortable, readable, and thumb-friendly on phones (`375px–430px`) and tablets (`768px`).
+- [x] Add `MobileTopBar` (menu drawer button, active story title, quick `+`) and fixed `MobileBottomNav` (`Ask`, `Graph`, `Club`, `Trivia`, `Similar`) with safe-area padding
+- [x] Turn `Sidebar` into a smooth slide-over mobile drawer with backdrop, close button, `Escape` support, and full poster banner cards
+- [x] Reflow `StoryHero` into a compact side-by-side header with full-width progress controls and horizontally scrollable character strip
+- [x] Polish grids, responsive SVG graph aspect ratio, Watch-Club height, `16px` iOS-safe inputs, and bottom-sheet `IngestModal`
+
 ---
 
 ## 4. GitHub Contribution & Branching Workflow

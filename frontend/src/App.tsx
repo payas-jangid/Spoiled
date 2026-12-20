@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { fetchCharacterGraph, fetchReadiness, fetchTitles, fetchTitleUnits } from "./api/client";
+import { MobileBottomNav, MobileTopBar } from "./components/MobileNav";
 import { Sidebar, type WorkspaceTab } from "./components/Sidebar";
 import { StoryHero } from "./components/StoryHero";
 import { CharacterGraphPanel } from "./features/graph/CharacterGraphPanel";
@@ -22,6 +23,7 @@ export default function App() {
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("qa");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [ingestOpen, setIngestOpen] = useState(false);
   const [loadingError, setLoadingError] = useState<string | null>(null);
 
@@ -63,6 +65,15 @@ export default function App() {
   useEffect(() => {
     void loadCatalog();
   }, [loadCatalog]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMobileDrawerOpen(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [mobileDrawerOpen]);
 
   async function handleSelectTitle(slug: string) {
     if (slug === selectedSlug) return;
@@ -144,13 +155,29 @@ export default function App() {
         activeTab={activeTab}
         readiness={readiness}
         collapsed={sidebarCollapsed}
+        mobileOpen={mobileDrawerOpen}
+        onCloseMobile={() => setMobileDrawerOpen(false)}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
-        onSelectTab={setActiveTab}
-        onSelectTitle={(slug) => void handleSelectTitle(slug)}
-        onOpenIngest={() => setIngestOpen(true)}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setMobileDrawerOpen(false);
+        }}
+        onSelectTitle={(slug) => {
+          void handleSelectTitle(slug);
+          setMobileDrawerOpen(false);
+        }}
+        onOpenIngest={() => {
+          setMobileDrawerOpen(false);
+          setIngestOpen(true);
+        }}
       />
 
       <div className="main-column">
+        <MobileTopBar
+          activeTitleName={activeTitle?.name}
+          onOpenMenu={() => setMobileDrawerOpen(true)}
+          onOpenIngest={() => setIngestOpen(true)}
+        />
         <main className="workspace-body">
           {loadingError ? (
             <div className="panel" role="alert" style={{ borderColor: "var(--status-warn-border)" }}>
@@ -199,6 +226,8 @@ export default function App() {
           </div>
         </main>
       </div>
+
+      <MobileBottomNav activeTab={activeTab} onSelectTab={setActiveTab} />
 
       <IngestModal
         key={`${selectedSlug}-${ingestOpen ? "open" : "closed"}`}

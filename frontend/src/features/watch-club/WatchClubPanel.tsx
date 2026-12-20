@@ -320,13 +320,12 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
           )}
         </div>
 
-        <form className="ask-form" onSubmit={handleSendMessage}>
+        <form className="watch-composer" onSubmit={handleSendMessage}>
           <select
             id="watch-spoiler-tag"
             name="spoilerUnitOrder"
             aria-label="Message spoiler episode tag"
-            className="input-field"
-            style={{ flex: "0 0 140px" }}
+            className="input-field watch-tag-select"
             value={spoilerUnitOrder}
             onChange={(e) => setSpoilerUnitOrder(Number(e.target.value))}
             disabled={units.length === 0}
@@ -337,24 +336,26 @@ export function WatchClubPanel({ title, units, currentUnit }: WatchClubPanelProp
               </option>
             ))}
           </select>
-          <input
-            id="watch-message-body"
-            name="messageBody"
-            aria-label="Watch-club message"
-            className="input-field"
-            placeholder={activeRoom ? "Write a message..." : "Select a room first..."}
-            value={draftBody}
-            onChange={(e) => setDraftBody(e.target.value)}
-            disabled={!activeRoom || wsStatus !== "connected"}
-          />
-          <button
-            type="submit"
-            className="btn btn-primary"
-            disabled={!activeRoom || wsStatus !== "connected" || !draftBody.trim()}
-          >
-            Send
-            <SendIcon size={13} />
-          </button>
+          <div className="watch-composer-input-row">
+            <input
+              id="watch-message-body"
+              name="messageBody"
+              aria-label="Watch-club message"
+              className="input-field"
+              placeholder={activeRoom ? "Write a message..." : "Select a room first..."}
+              value={draftBody}
+              onChange={(e) => setDraftBody(e.target.value)}
+              disabled={!activeRoom || wsStatus !== "connected"}
+            />
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={!activeRoom || wsStatus !== "connected" || !draftBody.trim()}
+            >
+              Send
+              <SendIcon size={13} />
+            </button>
+          </div>
         </form>
       </div>
     </div>
