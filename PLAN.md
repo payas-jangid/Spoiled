@@ -171,6 +171,14 @@ Before writing feature code, every contributor/module must follow these rules so
 - [x] Build `<PosterThumb />` with automatic typographic monogram fallback and minimal editorial SVG artwork for seeded/curated titles
 - [x] Render crisp cover art in `Sidebar`, `ProgressHeader`, `SimilarTitlesPanel` (preserving posters on catalog import), and `IngestModal`
 
+### Phase 10 — Sidebar Backdrop Banners, StoryHero & Character Portraits
+**Objective:** Make artwork cinematic and surface progress-gated characters with portraits right inside each story overview and graph.
+- [x] Add nullable `image_url` to `StoryEntity`, `ExtractedEntity`, `StoryEntityORM`, Alembic `0006_entity_images`, `PostgresGraphRepository` (preserving existing portraits via `coalesce`), and `EntityNodeDTO`
+- [x] Generate 14 bespoke minimalist SVG character portraits in `frontend/public/characters/` and seed them in `sample_graph.json`
+- [x] Replace compact sidebar rows with translucent poster backdrop banner cards (`.story-banner`) + dark gradient scrim for high text contrast
+- [x] Replace compact header with `StoryHero` displaying a large `168×252px` `2:3` poster, full untruncated description, integrated progress controls, and clickable **Characters introduced so far** portrait strip
+- [x] Upgrade `CharacterGraphPanel` with circular SVG portrait nodes, Inspector portrait avatar, and a **Characters Introduced So Far** portrait card grid
+
 ---
 
 ## 4. GitHub Contribution & Branching Workflow
