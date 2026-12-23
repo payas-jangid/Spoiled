@@ -6,6 +6,7 @@ import {
   fetchCharacterGraph,
 } from "../../api/client";
 import { CharacterAvatar } from "../../components/CharacterAvatar";
+import { CollapseIcon, ExpandIcon } from "../../components/Icons";
 import type { EntityNode, MediaTitle, MediaUnit, RelationEdge, StoryGraph } from "../../types/api";
 
 interface CharacterGraphPanelProps {
@@ -32,7 +33,11 @@ function nodeStroke(entityType: string): string {
   return "#52525b";
 }
 
-function layoutNodes(entities: EntityNode[], width = 840, height = 520): PositionedNode[] {
+function layoutNodes(
+  entities: EntityNode[],
+  width = 840,
+  height = 520
+): PositionedNode[] {
   const count = entities.length;
   if (count === 0) return [];
   if (count === 1) {
@@ -41,8 +46,43 @@ function layoutNodes(entities: EntityNode[], width = 840, height = 520): Positio
 
   const cx = width / 2;
   const cy = height / 2;
-  const rx = Math.min(315, width * 0.375);
-  const ry = Math.min(190, height * 0.365);
+
+  // Dual-ring layout for dense graphs: characters on outer ring, places/artifacts inside.
+  if (count >= 12) {
+    const charEntities = entities.filter((e) => e.entity_type === "character");
+    const otherEntities = entities.filter((e) => e.entity_type !== "character");
+
+    if (charEntities.length > 0 && otherEntities.length > 0) {
+      const outerRx = width * 0.42;
+      const outerRy = height * 0.4;
+      const innerRx = width * 0.21;
+      const innerRy = height * 0.2;
+
+      const positionedChars = charEntities.map((entity, index) => {
+        const angle = (2 * Math.PI * index) / charEntities.length - Math.PI / 2;
+        return {
+          entity,
+          x: cx + outerRx * Math.cos(angle),
+          y: cy + outerRy * Math.sin(angle),
+        };
+      });
+      const positionedOthers = otherEntities.map((entity, index) => {
+        const angle =
+          (2 * Math.PI * index) / otherEntities.length -
+          Math.PI / 2 +
+          Math.PI / otherEntities.length;
+        return {
+          entity,
+          x: cx + innerRx * Math.cos(angle),
+          y: cy + innerRy * Math.sin(angle),
+        };
+      });
+      return [...positionedChars, ...positionedOthers];
+    }
+  }
+
+  const rx = Math.min(width * 0.39, count >= 14 ? width * 0.42 : 315);
+  const ry = Math.min(height * 0.38, count >= 14 ? height * 0.4 : 190);
 
   return entities.map((entity, index) => {
     const angle = (2 * Math.PI * index) / count - Math.PI / 2;
@@ -82,6 +122,23 @@ export function CharacterGraphPanel({
   const [actionNotice, setActionNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(
     null
   );
+  const [expanded, setExpanded] = useState(false);
+  const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
+  const [showAllLabels, setShowAllLabels] = useState(false);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setExpanded(false);
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [expanded]);
 
   useEffect(() => {
     if (currentUnit) {
@@ -234,7 +291,15 @@ export function CharacterGraphPanel({
     setSelectedEdgeId(null);
   }, [title?.slug, currentUnit?.unit_order]);
 
-  const positioned = useMemo(() => layoutNodes(graph?.entities ?? []), [graph?.entities]);
+  const entityCount = graph?.entities.length ?? 0;
+  const isDense = (graph?.relations.length ?? 0) > 10;
+  const canvasWidth = expanded ? (entityCount >= 18 ? 1360 : 1180) : entityCount >= 18 ? 980 : 840;
+  const canvasHeight = expanded ? (entityCount >= 18 ? 820 : 700) : entityCount >= 18 ? 620 : 520;
+
+  const positioned = useMemo(
+    () => layoutNodes(graph?.entities ?? [], canvasWidth, canvasHeight),
+    [graph?.entities, canvasWidth, canvasHeight]
+  );
   const posById = useMemo(
     () => new Map(positioned.map((item) => [item.entity.id, item])),
     [positioned]
@@ -266,8 +331,15 @@ export function CharacterGraphPanel({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-      <div className="graph-layout">
-        <div className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      {expanded ? (
+        <div
+          className="graph-expand-backdrop"
+          aria-hidden="true"
+          onClick={() => setExpanded(false)}
+        />
+      ) : null}
+      <div className={`graph-layout ${expanded ? "graph-layout-expanded" : ""}`.trim()}>
+        <div className="panel graph-main-panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <div className="panel-header" style={{ marginBottom: 0 }}>
             <div>
               <h2 className="panel-title">Character Graph</h2>
@@ -278,6 +350,15 @@ export function CharacterGraphPanel({
               </p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              {isDense ? (
+                <button
+                  type="button"
+                  className={`btn btn-compact ${showAllLabels ? "chip-selected" : ""}`}
+                  onClick={() => setShowAllLabels((prev) => !prev)}
+                >
+                  {showAllLabels ? "Focus Labels" : "All Labels"}
+                </button>
+              ) : null}
               <button
                 type="button"
                 className="btn btn-compact"
@@ -301,6 +382,17 @@ export function CharacterGraphPanel({
                 onClick={() => setToolPanel((p) => (p === "extract" ? "none" : "extract"))}
               >
                 Extract Notes
+              </button>
+              <button
+                type="button"
+                className={`btn btn-compact ${expanded ? "chip-selected" : ""}`}
+                aria-expanded={expanded}
+                aria-label={expanded ? "Collapse character graph" : "Expand character graph"}
+                title={expanded ? "Collapse graph (Esc)" : "Expand graph"}
+                onClick={() => setExpanded((prev) => !prev)}
+              >
+                {expanded ? <CollapseIcon size={13} /> : <ExpandIcon size={13} />}
+                <span>{expanded ? "Collapse" : "Expand"}</span>
               </button>
             </div>
           </div>
@@ -450,7 +542,7 @@ export function CharacterGraphPanel({
             </form>
           ) : null}
 
-          <div className="graph-canvas-wrap">
+          <div className={`graph-canvas-wrap ${expanded ? "graph-canvas-wrap-expanded" : ""}`.trim()}>
             {positioned.length === 0 ? (
               <div style={{ height: 460, display: "grid", placeItems: "center", padding: 24 }}>
                 <p className="muted-note">
@@ -461,8 +553,8 @@ export function CharacterGraphPanel({
               </div>
             ) : (
               <svg
-                className="graph-svg"
-                viewBox="0 0 840 520"
+                className={`graph-svg ${expanded ? "graph-svg-expanded" : ""}`.trim()}
+                viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
                 role="img"
                 aria-label="Character relationship graph"
               >
@@ -515,13 +607,19 @@ export function CharacterGraphPanel({
                   const rawMx = (x1 + x2) / 2;
                   const rawMy = (y1 + y2) / 2;
                   const pull = 0.2;
-                  const mx = rawMx + (420 - rawMx) * pull;
-                  const my = rawMy + (260 - rawMy) * pull + (idx % 2 === 0 ? -12 : 12);
+                  const mx = rawMx + (canvasWidth / 2 - rawMx) * pull;
+                  const my = rawMy + (canvasHeight / 2 - rawMy) * pull + (idx % 2 === 0 ? -12 : 12);
 
                   const isHighlighted =
                     selectedEdgeId === edge.id ||
+                    hoveredEdgeId === edge.id ||
                     effectiveSelectedId === edge.source_entity_id ||
                     effectiveSelectedId === edge.target_entity_id;
+                  const showEdgeLabel =
+                    !isDense ||
+                    showAllLabels ||
+                    selectedEdgeId === edge.id ||
+                    hoveredEdgeId === edge.id;
                   const edgeLabelWidth = Math.max(84, edge.relation_type.length * 6.4 + 14);
 
                   return (
@@ -529,6 +627,8 @@ export function CharacterGraphPanel({
                       key={edge.id}
                       className="graph-edge"
                       style={{ cursor: "pointer" }}
+                      onMouseEnter={() => setHoveredEdgeId(edge.id)}
+                      onMouseLeave={() => setHoveredEdgeId((prev) => (prev === edge.id ? null : prev))}
                       onClick={() => setSelectedEdgeId(edge.id)}
                     >
                       <line
@@ -536,30 +636,44 @@ export function CharacterGraphPanel({
                         y1={y1}
                         x2={x2}
                         y2={y2}
-                        stroke={isHighlighted ? "#e4e4e7" : "rgba(255, 255, 255, 0.16)"}
-                        strokeWidth={isHighlighted ? 2 : 1.25}
+                        stroke={
+                          isHighlighted
+                            ? "#e4e4e7"
+                            : isDense
+                              ? "rgba(255, 255, 255, 0.08)"
+                              : "rgba(255, 255, 255, 0.16)"
+                        }
+                        strokeWidth={isHighlighted ? 2 : 1.15}
                         markerEnd={isHighlighted ? "url(#arrow-active)" : "url(#arrow-default)"}
                       />
-                      <rect
-                        x={mx - edgeLabelWidth / 2}
-                        y={my - 10}
-                        width={edgeLabelWidth}
-                        height={18}
-                        rx={5}
-                        fill="#09090b"
-                        stroke={isHighlighted ? "rgba(255, 255, 255, 0.38)" : "rgba(255, 255, 255, 0.12)"}
-                        strokeWidth={1}
-                      />
-                      <text
-                        x={mx}
-                        y={my + 3}
-                        textAnchor="middle"
-                        fontSize="10"
-                        fontFamily="Geist Mono, monospace"
-                        fill={isHighlighted ? "#fafafa" : "#a1a1aa"}
-                      >
-                        {edge.relation_type}
-                      </text>
+                      {showEdgeLabel ? (
+                        <>
+                          <rect
+                            x={mx - edgeLabelWidth / 2}
+                            y={my - 10}
+                            width={edgeLabelWidth}
+                            height={18}
+                            rx={5}
+                            fill="#09090b"
+                            stroke={
+                              isHighlighted
+                                ? "rgba(255, 255, 255, 0.38)"
+                                : "rgba(255, 255, 255, 0.12)"
+                            }
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={mx}
+                            y={my + 3}
+                            textAnchor="middle"
+                            fontSize="10"
+                            fontFamily="Geist Mono, monospace"
+                            fill={isHighlighted ? "#fafafa" : "#a1a1aa"}
+                          >
+                            {edge.relation_type}
+                          </text>
+                        </>
+                      ) : null}
                     </g>
                   );
                 })}
@@ -633,7 +747,7 @@ export function CharacterGraphPanel({
           </div>
         </div>
 
-        <aside className="panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <aside className="panel graph-inspector-panel" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
           <h3 className="panel-title">Inspector</h3>
 
           {selectedEdge ? (
@@ -685,40 +799,42 @@ export function CharacterGraphPanel({
             <p className="muted-note">Select any node or link to inspect details.</p>
           )}
 
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <div className="muted-note" style={{ fontWeight: 500 }}>
+          <div className="inspector-links-section">
+            <div className="muted-note" style={{ fontWeight: 500, marginBottom: 8 }}>
               Links ({connectedRelations.length})
             </div>
-            {connectedRelations.map((edge) => {
-              const sourceName = entityById.get(edge.source_entity_id)?.canonical_name ?? "?";
-              const targetName = entityById.get(edge.target_entity_id)?.canonical_name ?? "?";
-              return (
-                <div
-                  key={edge.id}
-                  className={`citation-card ${selectedEdgeId === edge.id ? "citation-card-active" : ""}`}
-                  onClick={() => setSelectedEdgeId(edge.id)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") setSelectedEdgeId(edge.id);
-                  }}
-                >
-                  <div className="panel-header" style={{ marginBottom: 4 }}>
-                    <span
-                      style={{
-                        fontFamily: "var(--font-mono)",
-                        fontSize: "0.73rem",
-                        color: "var(--text-primary)",
-                      }}
-                    >
-                      {sourceName} &rarr; {edge.relation_type} &rarr; {targetName}
-                    </span>
-                    <span className="pill">{edge.revealed_unit_label}</span>
+            <div className="inspector-links-list">
+              {connectedRelations.map((edge) => {
+                const sourceName = entityById.get(edge.source_entity_id)?.canonical_name ?? "?";
+                const targetName = entityById.get(edge.target_entity_id)?.canonical_name ?? "?";
+                return (
+                  <div
+                    key={edge.id}
+                    className={`citation-card ${selectedEdgeId === edge.id ? "citation-card-active" : ""}`}
+                    onClick={() => setSelectedEdgeId(edge.id)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") setSelectedEdgeId(edge.id);
+                    }}
+                  >
+                    <div className="panel-header" style={{ marginBottom: 4 }}>
+                      <span
+                        style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "0.73rem",
+                          color: "var(--text-primary)",
+                        }}
+                      >
+                        {sourceName} &rarr; {edge.relation_type} &rarr; {targetName}
+                      </span>
+                      <span className="pill">{edge.revealed_unit_label}</span>
+                    </div>
+                    <p className="muted-note">{edge.summary}</p>
                   </div>
-                  <p className="muted-note">{edge.summary}</p>
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </aside>
       </div>

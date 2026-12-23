@@ -253,6 +253,18 @@ describe("Spoiled App UI", () => {
     expect(screen.getAllByRole("img", { name: "Elena Vance portrait" }).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText("Hands Elena the cracked brass regulator.")).toBeInTheDocument();
 
+    const expandGraphBtn = screen.getByRole("button", { name: /expand character graph/i });
+    fireEvent.click(expandGraphBtn);
+    expect(screen.getByRole("button", { name: /collapse character graph/i })).toHaveAttribute(
+      "aria-expanded",
+      "true"
+    );
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.getByRole("button", { name: /expand character graph/i })).toHaveAttribute(
+      "aria-expanded",
+      "false"
+    );
+
     fireEvent.click(screen.getByRole("tab", { name: /trivia/i }));
     await waitFor(() => {
       expect(screen.getByText("Why did clocks stop at 04:17?")).toBeInTheDocument();
