@@ -158,7 +158,9 @@ export function StoryHero({
                 </span>
               ) : characters.length > 0 ? (
                 <span className="muted-note" style={{ fontSize: "0.72rem" }}>
-                  Up to {currentUnit.label} · click to open in graph
+                  {characters.every((c) => c.introduced_unit_label === "Cast")
+                    ? "Cast imported · click to map links"
+                    : `Up to ${currentUnit.label} · click to open in graph`}
                 </span>
               ) : null}
             </div>

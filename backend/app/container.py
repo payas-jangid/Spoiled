@@ -23,6 +23,7 @@ from app.adapters.ingest.registry import default_source_adapters
 from app.adapters.llm.factory import build_llm_provider
 from app.adapters.llm.graph_extractor import LLMGraphExtractor
 from app.adapters.metadata.factory import build_metadata_catalog
+from app.adapters.metadata.wikipedia import WikipediaPlotAdapter
 from app.adapters.rerankers.factory import build_reranker_provider
 from app.config import Settings, get_settings
 from app.domain.ports import (
@@ -47,6 +48,7 @@ from app.services.catalog_import import CatalogImportService
 from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
+from app.services.plot_enrichment import PlotEnrichmentService
 from app.services.qa import AnswerService
 from app.services.recommendations import RecommendationService
 from app.services.retrieval import RetrievalService
@@ -344,4 +346,21 @@ def get_catalog_import_service(
         similarity_repo=similarity_repo,
         embedder=embedder,
         external_catalog=external_catalog,
+    )
+
+
+def get_plot_enrichment_service(
+    settings: Settings = Depends(get_settings),
+    title_repo: TitleRepository = Depends(get_title_repository),
+    ingestion_service: IngestionService = Depends(get_ingestion_service),
+    graph_service: GraphService = Depends(get_graph_service),
+) -> PlotEnrichmentService:
+    """Assemble PlotEnrichmentService with Wikipedia plot fetch and configured LLM flag."""
+    return PlotEnrichmentService(
+        title_repo=title_repo,
+        ingestion_service=ingestion_service,
+        graph_service=graph_service,
+        plot_fetcher=WikipediaPlotAdapter(),
+        llm_enabled=settings.llm_provider != "mock",
+        llm_provider_name=settings.llm_provider,
     )

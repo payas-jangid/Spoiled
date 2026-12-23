@@ -176,9 +176,11 @@ class CatalogImportService:
         first_unit = units[0]
         characters_imported = 0
         if details and details.cast:
+            # Pin imported cast at first_unit order so they show immediately,
+            # labeled "Cast" until real intro timestamps come from plot extraction.
             first_cursor = ProgressCursor(
                 unit_order=first_unit.unit_order,
-                label=first_unit.unit_label,
+                label="Cast",
             )
             payload = ExtractedGraphPayload(
                 entities=tuple(

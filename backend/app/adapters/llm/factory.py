@@ -28,10 +28,15 @@ def build_llm_provider(settings: Settings) -> LLMProvider:
             if settings.llm_api_url == "https://api.openai.com/v1/chat/completions"
             else settings.llm_api_url
         )
+        model = (
+            "gemini-2.5-flash"
+            if settings.llm_model == "gpt-4o-mini"
+            else settings.llm_model
+        )
         return OpenAICompatibleLLM(
             api_url=api_url,
             api_key=settings.llm_api_key or "",
-            model=settings.llm_model,
+            model=model,
         )
     if provider == "anthropic":
         return AnthropicLLM(

@@ -74,22 +74,50 @@ class PostgresGraphRepository:
             for entity in deduped.values()
         ]
         stmt = pg_insert(StoryEntityORM).values(values)
+        existing_is_cast = or_(
+            StoryEntityORM.introduced_unit_label == "Cast",
+            StoryEntityORM.description.like("Portrayed by %"),
+        )
+        incoming_is_real_intro = stmt.excluded.introduced_unit_label != "Cast"
+        existing_is_placeholder = StoryEntityORM.introduced_unit_label == "Cast"
         earlier_incoming = (
             stmt.excluded.introduced_at_unit_order < StoryEntityORM.introduced_at_unit_order
+        )
+        replace_intro = or_(
+            earlier_incoming,
+            (existing_is_placeholder & incoming_is_real_intro),
+            (
+                existing_is_cast
+                & incoming_is_real_intro
+                & (stmt.excluded.description != "")
+                & (~stmt.excluded.description.like("Portrayed by %"))
+            ),
         )
         stmt = stmt.on_conflict_do_update(
             constraint="uq_story_entities_title_name",
             set_={
-                "introduced_at_unit_order": func.least(
-                    StoryEntityORM.introduced_at_unit_order,
-                    stmt.excluded.introduced_at_unit_order,
+                "introduced_at_unit_order": case(
+                    (
+                        replace_intro,
+                        stmt.excluded.introduced_at_unit_order,
+                    ),
+                    else_=func.least(
+                        StoryEntityORM.introduced_at_unit_order,
+                        stmt.excluded.introduced_at_unit_order,
+                    ),
                 ),
                 "introduced_unit_label": case(
-                    (earlier_incoming, stmt.excluded.introduced_unit_label),
+                    (replace_intro, stmt.excluded.introduced_unit_label),
                     else_=StoryEntityORM.introduced_unit_label,
                 ),
                 "description": case(
                     (StoryEntityORM.description == "", stmt.excluded.description),
+                    (
+                        existing_is_cast
+                        & (stmt.excluded.description != "")
+                        & (~stmt.excluded.description.like("Portrayed by %")),
+                        stmt.excluded.description,
+                    ),
                     else_=StoryEntityORM.description,
                 ),
                 "image_url": func.coalesce(

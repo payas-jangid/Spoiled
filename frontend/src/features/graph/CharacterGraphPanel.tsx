@@ -1,16 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
-import { fetchCharacterGraph } from "../../api/client";
+import {
+  addGraphRelation,
+  enrichGraphFromPlot,
+  extractGraphFromNotes,
+  fetchCharacterGraph,
+} from "../../api/client";
 import { CharacterAvatar } from "../../components/CharacterAvatar";
 import type { EntityNode, MediaTitle, MediaUnit, RelationEdge, StoryGraph } from "../../types/api";
 
 interface CharacterGraphPanelProps {
   title: MediaTitle | null;
+  units?: MediaUnit[];
   currentUnit: MediaUnit | null;
   graph?: StoryGraph | null;
   loading?: boolean;
   error?: string | null;
   selectedEntityId?: string | null;
   onSelectEntityId?: (entityId: string | null) => void;
+  onRefreshGraph?: () => Promise<void>;
 }
 
 interface PositionedNode {
@@ -49,12 +56,14 @@ function layoutNodes(entities: EntityNode[], width = 840, height = 520): Positio
 
 export function CharacterGraphPanel({
   title,
+  units = [],
   currentUnit,
   graph: controlledGraph,
   loading: controlledLoading,
   error: controlledError,
   selectedEntityId: controlledSelectedId,
   onSelectEntityId,
+  onRefreshGraph,
 }: CharacterGraphPanelProps) {
   const isControlled = controlledGraph !== undefined;
   const [localGraph, setLocalGraph] = useState<StoryGraph | null>(null);
@@ -62,6 +71,113 @@ export function CharacterGraphPanel({
   const [localError, setLocalError] = useState<string | null>(null);
   const [localSelectedEntityId, setLocalSelectedEntityId] = useState<string | null>(null);
   const [selectedEdgeId, setSelectedEdgeId] = useState<string | null>(null);
+  const [toolPanel, setToolPanel] = useState<"none" | "link" | "extract">("none");
+  const [sourceName, setSourceName] = useState("");
+  const [targetName, setTargetName] = useState("");
+  const [relationType, setRelationType] = useState("");
+  const [relationSummary, setRelationSummary] = useState("");
+  const [relationUnitOrder, setRelationUnitOrder] = useState<number>(currentUnit?.unit_order ?? 1);
+  const [extractNotes, setExtractNotes] = useState("");
+  const [actionBusy, setActionBusy] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<{ kind: "ok" | "warn"; text: string } | null>(
+    null
+  );
+
+  useEffect(() => {
+    if (currentUnit) {
+      setRelationUnitOrder(currentUnit.unit_order);
+    }
+  }, [currentUnit?.unit_order]);
+
+  useEffect(() => {
+    setActionNotice(null);
+    setToolPanel("none");
+  }, [title?.slug]);
+
+  async function refreshCurrentGraph() {
+    if (onRefreshGraph) {
+      await onRefreshGraph();
+    } else if (title && currentUnit) {
+      const data = await fetchCharacterGraph(title.slug, currentUnit.unit_order, currentUnit.label);
+      setLocalGraph(data);
+    }
+  }
+
+  async function handleAutoBuildFromPlot(customText?: string) {
+    if (!title) return;
+    setActionBusy("enrich");
+    setActionNotice(null);
+    try {
+      const res = await enrichGraphFromPlot(title.slug, customText);
+      const isOk = res.status === "enriched" || res.status === "plot_indexed_needs_llm";
+      setActionNotice({ kind: isOk ? "ok" : "warn", text: res.message });
+      if (res.units_indexed > 0 || res.relations_upserted > 0) {
+        await refreshCurrentGraph();
+      }
+    } catch (err) {
+      setActionNotice({ kind: "warn", text: (err as Error).message });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleSaveLink(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title || !sourceName.trim() || !targetName.trim() || !relationType.trim() || !relationSummary.trim()) {
+      return;
+    }
+    const targetUnit = units.find((u) => u.unit_order === relationUnitOrder) ?? currentUnit;
+    setActionBusy("link");
+    setActionNotice(null);
+    try {
+      await addGraphRelation(title.slug, {
+        source_name: sourceName.trim(),
+        target_name: targetName.trim(),
+        relation_type: relationType.trim(),
+        summary: relationSummary.trim(),
+        revealed_at_unit_order: targetUnit?.unit_order ?? relationUnitOrder,
+        revealed_unit_label: targetUnit?.label,
+      });
+      setRelationType("");
+      setRelationSummary("");
+      setActionNotice({
+        kind: "ok",
+        text: `Added link ${sourceName.trim()} → ${targetName.trim()} (${targetUnit?.label ?? relationUnitOrder}).`,
+      });
+      setToolPanel("none");
+      await refreshCurrentGraph();
+    } catch (err) {
+      setActionNotice({ kind: "warn", text: (err as Error).message });
+    } finally {
+      setActionBusy(null);
+    }
+  }
+
+  async function handleExtractNotes(e: React.FormEvent) {
+    e.preventDefault();
+    if (!title || !currentUnit || !extractNotes.trim()) return;
+    setActionBusy("extract");
+    setActionNotice(null);
+    try {
+      const res = await extractGraphFromNotes(
+        title.slug,
+        currentUnit.unit_order,
+        currentUnit.label,
+        extractNotes.trim()
+      );
+      setExtractNotes("");
+      setActionNotice({
+        kind: "ok",
+        text: `Extracted ${res.entities_upserted} entities and ${res.relations_upserted} links at ${res.unit_label}.`,
+      });
+      setToolPanel("none");
+      await refreshCurrentGraph();
+    } catch (err) {
+      setActionNotice({ kind: "warn", text: (err as Error).message });
+    } finally {
+      setActionBusy(null);
+    }
+  }
 
   const graph = isControlled ? controlledGraph : localGraph;
   const loading = isControlled ? Boolean(controlledLoading) : localLoading;
@@ -158,12 +274,181 @@ export function CharacterGraphPanel({
               <p className="muted-note">
                 {graph?.entities.length ?? 0} entities · {graph?.relations.length ?? 0} links up to{" "}
                 <strong>{currentUnit?.label ?? "—"}</strong>
+                {graph?.llm_enabled ? ` · AI (${graph.llm_provider})` : ""}
               </p>
             </div>
-            <span className="pill">{loading ? "Syncing..." : currentUnit?.label ?? "—"}</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="btn btn-compact"
+                disabled={!title || !currentUnit || actionBusy !== null}
+                onClick={() => void handleAutoBuildFromPlot()}
+              >
+                {actionBusy === "enrich" ? "Building..." : "Auto-Build from Plot"}
+              </button>
+              <button
+                type="button"
+                className={`btn btn-compact ${toolPanel === "link" ? "chip-selected" : ""}`}
+                disabled={!title || !currentUnit}
+                onClick={() => setToolPanel((p) => (p === "link" ? "none" : "link"))}
+              >
+                + Add Link
+              </button>
+              <button
+                type="button"
+                className={`btn btn-compact ${toolPanel === "extract" ? "chip-selected" : ""}`}
+                disabled={!title || !currentUnit}
+                onClick={() => setToolPanel((p) => (p === "extract" ? "none" : "extract"))}
+              >
+                Extract Notes
+              </button>
+            </div>
           </div>
 
           {error ? <p className="pill pill-warn">{error}</p> : null}
+          {actionNotice ? (
+            <p
+              className={`citation-card ${actionNotice.kind === "warn" ? "answer-card-abstained" : ""}`}
+              style={{ margin: 0, padding: "10px 12px", cursor: "default" }}
+            >
+              {actionNotice.text}
+            </p>
+          ) : null}
+
+          {!loading &&
+          graph &&
+          graph.entities.length > 0 &&
+          graph.relations.length === 0 &&
+          !actionNotice ? (
+            <div
+              className="citation-card"
+              style={{ margin: 0, padding: "10px 12px", cursor: "default" }}
+            >
+              <p className="muted-note" style={{ margin: 0, color: "var(--text-secondary)" }}>
+                Cast imported from TMDB — no relationship links mapped yet. Click{" "}
+                <strong>Auto-Build from Plot</strong> to pull timeline &amp; links automatically, or
+                use <strong>+ Add Link</strong> / <strong>Extract Notes</strong>.
+              </p>
+            </div>
+          ) : null}
+
+          {toolPanel === "link" ? (
+            <form
+              className="citation-card"
+              style={{ display: "flex", flexDirection: "column", gap: 10, cursor: "default" }}
+              onSubmit={(e) => void handleSaveLink(e)}
+            >
+              <datalist id="spoiled-cast-names">
+                {(graph?.entities ?? []).map((ent) => (
+                  <option key={ent.id} value={ent.canonical_name} />
+                ))}
+              </datalist>
+              <div className="form-grid">
+                <label className="field-label">
+                  From
+                  <input
+                    list="spoiled-cast-names"
+                    className="input-field"
+                    placeholder="e.g. Fletcher"
+                    value={sourceName}
+                    onChange={(e) => setSourceName(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  To
+                  <input
+                    list="spoiled-cast-names"
+                    className="input-field"
+                    placeholder="e.g. Andrew"
+                    value={targetName}
+                    onChange={(e) => setTargetName(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Relationship
+                  <input
+                    className="input-field"
+                    placeholder="e.g. mentors, dates, rivals_with"
+                    value={relationType}
+                    onChange={(e) => setRelationType(e.target.value)}
+                    required
+                  />
+                </label>
+                <label className="field-label">
+                  Revealed at
+                  <select
+                    className="input-field"
+                    value={relationUnitOrder}
+                    onChange={(e) => setRelationUnitOrder(Number(e.target.value))}
+                  >
+                    {(units.length > 0 ? units : currentUnit ? [currentUnit] : []).map((u) => (
+                      <option key={u.id} value={u.unit_order}>
+                        {u.label}
+                        {u.name ? ` · ${u.name}` : ""}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              <label className="field-label">
+                Summary
+                <input
+                  className="input-field"
+                  placeholder="Short spoiler-safe explanation of this link..."
+                  value={relationSummary}
+                  onChange={(e) => setRelationSummary(e.target.value)}
+                  required
+                />
+              </label>
+              <div className="panel-header" style={{ marginBottom: 0 }}>
+                <span className="muted-note">
+                  Existing cast portraits are preserved automatically.
+                </span>
+                <button type="submit" className="btn btn-primary btn-compact" disabled={actionBusy !== null}>
+                  {actionBusy === "link" ? "Saving..." : "Save Link"}
+                </button>
+              </div>
+            </form>
+          ) : null}
+
+          {toolPanel === "extract" ? (
+            <form
+              className="citation-card"
+              style={{ display: "flex", flexDirection: "column", gap: 10, cursor: "default" }}
+              onSubmit={(e) => void handleExtractNotes(e)}
+            >
+              <label className="field-label">
+                Paste Plot or Scene Notes
+                <textarea
+                  className="input-field"
+                  rows={4}
+                  placeholder={`Paste notes for ${currentUnit?.label ?? "this checkpoint"} or a full plot summary (blank line between paragraphs)...`}
+                  value={extractNotes}
+                  onChange={(e) => setExtractNotes(e.target.value)}
+                  required
+                />
+              </label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  className="btn btn-compact"
+                  disabled={actionBusy !== null || !extractNotes.trim()}
+                  onClick={() => void handleAutoBuildFromPlot(extractNotes.trim())}
+                >
+                  {actionBusy === "enrich" ? "Distributing..." : "Spread Across Full Timeline"}
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-compact"
+                  disabled={actionBusy !== null || !currentUnit || !extractNotes.trim()}
+                >
+                  {actionBusy === "extract" ? "Extracting..." : `Extract at ${currentUnit?.label ?? ""}`}
+                </button>
+              </div>
+            </form>
+          ) : null}
 
           <div className="graph-canvas-wrap">
             {positioned.length === 0 ? (

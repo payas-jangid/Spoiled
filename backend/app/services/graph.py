@@ -4,6 +4,7 @@ from app.domain.errors import NotFoundError
 from app.domain.models import (
     EntityRelation,
     ExtractedGraphPayload,
+    ExtractedRelation,
     GraphIngestResult,
     MediaTitle,
     ProgressCursor,
@@ -157,5 +158,36 @@ class GraphService:
             title_name=title.name,
             unit_label=cursor.label,
             raw_content=raw_content,
+        )
+        return await self.ingest_structured(slug=slug, cursor=cursor, payload=payload)
+
+    async def add_relation(
+        self,
+        slug: str,
+        cursor: ProgressCursor,
+        *,
+        source_name: str,
+        target_name: str,
+        relation_type: str,
+        summary: str,
+        valid_until_unit_order: int | None = None,
+    ) -> GraphIngestResult:
+        """Create a single directed relationship pinned strictly to cursor."""
+        cleaned_rel = (
+            "_".join(relation_type.strip().lower().split())
+            .replace("-", "_")
+            .strip("_")
+        ) or "related_to"
+        payload = ExtractedGraphPayload(
+            entities=(),
+            relations=(
+                ExtractedRelation(
+                    source_name=source_name.strip(),
+                    target_name=target_name.strip(),
+                    relation_type=cleaned_rel,
+                    summary=summary.strip(),
+                    valid_until_unit_order=valid_until_unit_order,
+                ),
+            ),
         )
         return await self.ingest_structured(slug=slug, cursor=cursor, payload=payload)
