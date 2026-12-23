@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 
 from app.api.routes.cursor import resolve_progress_cursor, resolve_title_and_cursor
-from app.container import get_graph_service, get_title_repository
+from app.config import Settings, get_settings
+from app.container import get_graph_service, get_plot_enrichment_service, get_title_repository
 from app.domain.errors import ExternalDependencyError, NotFoundError
 from app.domain.ports import TitleRepository
 from app.services.graph import GraphService
+from app.services.plot_enrichment import PlotEnrichmentService
 
 router = APIRouter(prefix="/titles", tags=["graph"])
 
@@ -45,6 +47,8 @@ class GraphResponseDTO(BaseModel):
     cursor_unit_order: int
     entities: list[EntityNodeDTO]
     relations: list[RelationEdgeDTO]
+    llm_enabled: bool = False
+    llm_provider: str = "mock"
 
 
 class GraphExtractRequest(BaseModel):
@@ -66,6 +70,37 @@ class GraphExtractResponseDTO(BaseModel):
     relations_upserted: int
 
 
+class AddRelationRequest(BaseModel):
+    """Payload to manually add a spoiler-gated directed relationship."""
+
+    source_name: str = Field(min_length=1, max_length=128)
+    target_name: str = Field(min_length=1, max_length=128)
+    relation_type: str = Field(min_length=1, max_length=64)
+    summary: str = Field(min_length=1, max_length=500)
+    revealed_at_unit_order: int = Field(ge=1)
+    revealed_unit_label: str | None = Field(default=None, max_length=32)
+    valid_until_unit_order: int | None = Field(default=None, ge=1)
+
+
+class PlotEnrichRequest(BaseModel):
+    """Optional pasted plot text; omit to auto-fetch from Wikipedia."""
+
+    raw_text: str | None = Field(default=None, max_length=50000)
+
+
+class PlotEnrichResponseDTO(BaseModel):
+    """Outcome after indexing ordered plot text and optional LLM extraction."""
+
+    status: str
+    title_slug: str
+    source_title: str | None = None
+    units_indexed: int
+    entities_upserted: int
+    relations_upserted: int
+    llm_enabled: bool
+    message: str
+
+
 @router.get("/{slug}/graph", response_model=GraphResponseDTO)
 async def get_character_graph(
     slug: str,
@@ -73,6 +108,7 @@ async def get_character_graph(
     unit_label: str | None = Query(default=None, max_length=32),
     title_repo: TitleRepository = Depends(get_title_repository),
     graph_service: GraphService = Depends(get_graph_service),
+    settings: Settings = Depends(get_settings),
 ) -> GraphResponseDTO:
     """Return entities and relationships revealed up to unit_order."""
     title, cursor = await resolve_title_and_cursor(slug, unit_order, unit_label, title_repo)
@@ -110,6 +146,8 @@ async def get_character_graph(
             )
             for r in graph.relations
         ],
+        llm_enabled=settings.llm_provider != "mock",
+        llm_provider=settings.llm_provider,
     )
 
 
@@ -136,4 +174,70 @@ async def extract_graph_facts(
         unit_label=result.unit_label,
         entities_upserted=result.entities_upserted,
         relations_upserted=result.relations_upserted,
+    )
+
+
+@router.post("/{slug}/graph/relations", response_model=GraphExtractResponseDTO)
+async def add_graph_relation(
+    slug: str,
+    body: AddRelationRequest,
+    title_repo: TitleRepository = Depends(get_title_repository),
+    graph_service: GraphService = Depends(get_graph_service),
+) -> GraphExtractResponseDTO:
+    """Manually add a spoiler-gated directed relationship between two characters/entities."""
+    cursor = await resolve_progress_cursor(
+        slug, body.revealed_at_unit_order, body.revealed_unit_label, title_repo
+    )
+    if (
+        body.valid_until_unit_order is not None
+        and body.valid_until_unit_order <= cursor.unit_order
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="valid_until_unit_order must be greater than revealed_at_unit_order",
+        )
+    try:
+        result = await graph_service.add_relation(
+            slug,
+            cursor,
+            source_name=body.source_name,
+            target_name=body.target_name,
+            relation_type=body.relation_type,
+            summary=body.summary,
+            valid_until_unit_order=body.valid_until_unit_order,
+        )
+    except NotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+    return GraphExtractResponseDTO(
+        status="created",
+        title_id=str(result.title_id),
+        unit_order=result.unit_order,
+        unit_label=result.unit_label,
+        entities_upserted=result.entities_upserted,
+        relations_upserted=result.relations_upserted,
+    )
+
+
+@router.post("/{slug}/graph/enrich", response_model=PlotEnrichResponseDTO)
+async def enrich_graph_from_plot(
+    slug: str,
+    body: PlotEnrichRequest,
+    service: PlotEnrichmentService = Depends(get_plot_enrichment_service),
+) -> PlotEnrichResponseDTO:
+    """Index ordered plot paragraphs (Wikipedia or pasted) and extract links if LLM enabled."""
+    try:
+        result = await service.enrich(slug, raw_text=body.raw_text)
+    except NotFoundError as exc:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+
+    return PlotEnrichResponseDTO(
+        status=result.status,
+        title_slug=result.title_slug,
+        source_title=result.source_title,
+        units_indexed=result.units_indexed,
+        entities_upserted=result.entities_upserted,
+        relations_upserted=result.relations_upserted,
+        llm_enabled=result.llm_enabled,
+        message=result.message,
     )
