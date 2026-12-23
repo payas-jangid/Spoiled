@@ -592,3 +592,58 @@ class CatalogSearchResult:
     release_year: str | None = None
     poster_url: str | None = None
     source: str = "mock"
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogUnitSpec:
+    """Checkpoint or episode metadata imported from an external catalog."""
+
+    unit_order: int
+    unit_label: str
+    unit_name: str = ""
+    season_number: int | None = None
+    episode_number: int | None = None
+    raw_content: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogCastMember:
+    """Spoiler-free billed cast entry imported from an external catalog."""
+
+    character_name: str
+    actor_name: str = ""
+    image_url: str | None = None
+    order: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogTitleDetails:
+    """Rich metadata, timeline units, and cast fetched prior to library import."""
+
+    external_id: str
+    slug: str
+    name: str
+    media_type: MediaType
+    description: str
+    genres: tuple[str, ...] = ()
+    release_year: str | None = None
+    poster_url: str | None = None
+    runtime_minutes: int | None = None
+    units: tuple[CatalogUnitSpec, ...] = ()
+    cast: tuple[CatalogCastMember, ...] = ()
+    source: str = "mock"
+
+
+@dataclass(frozen=True, slots=True)
+class CatalogImportResult:
+    """Summary returned after importing a title, its checkpoints, and cast."""
+
+    title_slug: str
+    title_name: str
+    media_type: MediaType
+    poster_url: str | None = None
+    units_imported: int = 0
+    characters_imported: int = 0
+    first_unit_order: int = 1
+    first_unit_label: str = ""
+    source: str = "mock"

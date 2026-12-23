@@ -7,6 +7,7 @@ from uuid import UUID
 
 from app.domain.models import (
     CatalogSearchResult,
+    CatalogTitleDetails,
     EntityRelation,
     ExtractedGraphPayload,
     IngestionJob,
@@ -359,4 +360,12 @@ class ExternalMediaCatalogProvider(Protocol):
         limit: int = 6,
     ) -> list[SimilarTitleRecommendation]:
         """Fetch non-spoiler recommendations similar to title_name."""
+        ...
+
+    async def get_title_details(
+        self,
+        external_id: str,
+        media_type: MediaType,
+    ) -> CatalogTitleDetails | None:
+        """Fetch runtime checkpoints/episodes and billed cast portraits for import."""
         ...

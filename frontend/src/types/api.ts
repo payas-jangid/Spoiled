@@ -205,3 +205,25 @@ export interface CatalogSearchResult {
   poster_url?: string | null;
   source: string;
 }
+
+export interface CatalogImportPayload {
+  external_id: string;
+  slug: string;
+  name: string;
+  media_type: MediaType;
+  description: string;
+  genres: string[];
+  poster_url?: string | null;
+}
+
+export interface CatalogImportResponse {
+  title_slug: string;
+  title_name: string;
+  media_type: MediaType;
+  poster_url?: string | null;
+  units_imported: number;
+  characters_imported: number;
+  first_unit_order: number;
+  first_unit_label: string;
+  source: string;
+}
