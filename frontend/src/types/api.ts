@@ -69,6 +69,38 @@ export interface StoryGraph {
   cursor_unit_order: number;
   entities: EntityNode[];
   relations: RelationEdge[];
+  llm_enabled?: boolean;
+  llm_provider?: string;
+}
+
+export interface AddRelationPayload {
+  source_name: string;
+  target_name: string;
+  relation_type: string;
+  summary: string;
+  revealed_at_unit_order: number;
+  revealed_unit_label?: string;
+  valid_until_unit_order?: number;
+}
+
+export interface GraphExtractResponse {
+  status: string;
+  title_id: string;
+  unit_order: number;
+  unit_label: string;
+  entities_upserted: number;
+  relations_upserted: number;
+}
+
+export interface PlotEnrichResponse {
+  status: string;
+  title_slug: string;
+  source_title?: string | null;
+  units_indexed: number;
+  entities_upserted: number;
+  relations_upserted: number;
+  llm_enabled: boolean;
+  message: string;
 }
 
 export interface WatchRoom {

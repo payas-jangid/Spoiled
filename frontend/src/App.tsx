@@ -20,6 +20,7 @@ export default function App() {
   const [graph, setGraph] = useState<StoryGraph | null>(null);
   const [graphLoading, setGraphLoading] = useState(false);
   const [graphError, setGraphError] = useState<string | null>(null);
+  const [graphRefreshToken, setGraphRefreshToken] = useState(0);
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("qa");
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -79,6 +80,9 @@ export default function App() {
     if (slug === selectedSlug) return;
     setSelectedSlug(slug);
     setSelectedEntityId(null);
+    setGraph(null);
+    setGraphError(null);
+    setGraphLoading(true);
     setLoadingError(null);
     try {
       const unitList = await fetchTitleUnits(slug);
@@ -135,7 +139,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeTitle?.slug, activeUnit?.unit_order, activeUnit?.label]);
+  }, [activeTitle?.slug, activeUnit?.unit_order, activeUnit?.label, graphRefreshToken]);
 
   const introducedCharacters = useMemo(
     () => (graph?.entities ?? []).filter((e) => e.entity_type === "character"),
@@ -200,12 +204,16 @@ export default function App() {
             {activeTab === "graph" ? (
               <CharacterGraphPanel
                 title={activeTitle}
+                units={activeTitleUnits}
                 currentUnit={activeUnit}
                 graph={graph}
                 loading={graphLoading}
                 error={graphError}
                 selectedEntityId={selectedEntityId}
                 onSelectEntityId={setSelectedEntityId}
+                onRefreshGraph={async () => {
+                  setGraphRefreshToken((n) => n + 1);
+                }}
               />
             ) : null}
             {activeTab === "watch" ? (

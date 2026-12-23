@@ -1,14 +1,17 @@
 import type {
+  AddRelationPayload,
   AskResponse,
   CatalogImportPayload,
   CatalogImportResponse,
   CatalogSearchResult,
   CreateTriviaPayload,
+  GraphExtractResponse,
   IngestSyncResponse,
   IngestUnitPayload,
   MediaTitle,
   MediaType,
   MediaUnit,
+  PlotEnrichResponse,
   ReadinessStatus,
   SimilarTitlesResponse,
   StoryGraph,
@@ -318,4 +321,46 @@ export async function importCatalogTitle(
     body: JSON.stringify(payload),
   });
   return parseJson<CatalogImportResponse>(response);
+}
+
+export async function addGraphRelation(
+  slug: string,
+  payload: AddRelationPayload
+): Promise<GraphExtractResponse> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/graph/relations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseJson<GraphExtractResponse>(response);
+}
+
+export async function extractGraphFromNotes(
+  slug: string,
+  unitOrder: number,
+  unitLabel: string,
+  rawContent: string
+): Promise<GraphExtractResponse> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/graph/extract`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      unit_order: unitOrder,
+      unit_label: unitLabel,
+      raw_content: rawContent,
+    }),
+  });
+  return parseJson<GraphExtractResponse>(response);
+}
+
+export async function enrichGraphFromPlot(
+  slug: string,
+  rawText?: string
+): Promise<PlotEnrichResponse> {
+  const response = await fetch(`${API_BASE}/titles/${encodeURIComponent(slug)}/graph/enrich`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ raw_text: rawText || null }),
+  });
+  return parseJson<PlotEnrichResponse>(response);
 }
