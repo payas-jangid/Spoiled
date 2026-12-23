@@ -1,6 +1,8 @@
 """Application service for progress-gated character and relationship graphs."""
 
-from app.domain.errors import NotFoundError
+from collections.abc import Sequence
+
+from app.domain.errors import ExternalDependencyError, NotFoundError
 from app.domain.models import (
     EntityRelation,
     ExtractedGraphPayload,
@@ -191,3 +193,59 @@ class GraphService:
             ),
         )
         return await self.ingest_structured(slug=slug, cursor=cursor, payload=payload)
+
+    async def extract_timeline_and_store(
+        self,
+        slug: str,
+        slices: Sequence[tuple[ProgressCursor, str]],
+        *,
+        known_cast: Sequence[str] = (),
+    ) -> tuple[int, int, list[str]]:
+        """Extract all slices in one batched call when supported, storing strictly in order."""
+        title = await self._title_repo.get_title_by_slug(slug)
+        if title is None:
+            raise NotFoundError(f"Title '{slug}' not found")
+        if not slices:
+            return 0, 0, []
+
+        ordered = sorted(slices, key=lambda item: item[0].unit_order)
+        total_entities = 0
+        total_relations = 0
+        skipped_labels: list[str] = []
+
+        batched_fn = getattr(self._extractor, "extract_timeline", None)
+        if callable(batched_fn):
+            payloads_by_label: dict[str, ExtractedGraphPayload] = await batched_fn(
+                title_name=title.name,
+                slices=[(cursor.label, text) for cursor, text in ordered],
+                known_cast=known_cast,
+            )
+            for cursor, _ in ordered:
+                payload = payloads_by_label.get(cursor.label)
+                if payload is None or (not payload.entities and not payload.relations):
+                    skipped_labels.append(cursor.label)
+                    continue
+                res = await self.ingest_structured(slug=slug, cursor=cursor, payload=payload)
+                total_entities += res.entities_upserted
+                total_relations += res.relations_upserted
+            return total_entities, total_relations, skipped_labels
+
+        cast_hint = (
+            "Only extract characters and relationships actually mentioned in the text below. "
+            "When a character matches one of these existing cast names, reuse the exact name "
+            f"to preserve their portrait: {', '.join(known_cast)}.\n\n"
+            if known_cast
+            else ""
+        )
+        for cursor, text in ordered:
+            try:
+                res = await self.extract_and_store(
+                    slug=slug,
+                    cursor=cursor,
+                    raw_content=f"{cast_hint}{text}",
+                )
+                total_entities += res.entities_upserted
+                total_relations += res.relations_upserted
+            except ExternalDependencyError:
+                skipped_labels.append(cursor.label)
+        return total_entities, total_relations, skipped_labels

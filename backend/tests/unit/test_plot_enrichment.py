@@ -261,3 +261,129 @@ async def test_add_relation_and_enrich_http_endpoints() -> None:
         enrich_resp = await client.post("/api/v1/titles/whiplash-2014/graph/enrich", json={})
         assert enrich_resp.status_code == 200
         assert enrich_resp.json()["status"] == "plot_unavailable"
+
+
+class _SingleCallJsonLLM:
+    def __init__(self, response_text: str) -> None:
+        self.response_text = response_text
+        self.call_count = 0
+        self.last_user_prompt = ""
+
+    async def generate_text(self, system_prompt: str, user_prompt: str) -> str:
+        self.call_count += 1
+        self.last_user_prompt = user_prompt
+        return self.response_text
+
+    async def stream_text(self, system_prompt: str, user_prompt: str):  # type: ignore[no-untyped-def]
+        yield self.response_text
+
+
+async def test_batched_timeline_extraction_uses_one_call_and_pulls_intros_back() -> None:
+    batched_json = """
+    {
+      "slices": [
+        {
+          "unit_label": "00:15:00",
+          "entities": [
+            {
+              "name": "Andrew",
+              "entity_type": "character",
+              "description": "Jazz drummer at Shaffer."
+            },
+            {
+              "name": "Fletcher",
+              "entity_type": "character",
+              "description": "Strict band instructor."
+            }
+          ],
+          "relations": [
+            {
+              "source_name": "Fletcher",
+              "target_name": "Andrew",
+              "relation_type": "auditions",
+              "summary": "Fletcher invites Andrew to audition.",
+              "valid_until_unit_order": null
+            }
+          ]
+        },
+        {
+          "unit_label": "01:47:00",
+          "entities": [
+            {
+              "name": "Andrew",
+              "entity_type": "character",
+              "description": "Performs final solo."
+            }
+          ],
+          "relations": [
+            {
+              "source_name": "Andrew",
+              "target_name": "Fletcher",
+              "relation_type": "outperforms",
+              "summary": "Leads the band in Caravan.",
+              "valid_until_unit_order": null
+            }
+          ]
+        }
+      ]
+    }
+    """
+    title_repo = InMemoryTitleRepo()
+    title = MediaTitle(slug="whiplash-2014", name="Whiplash", media_type=MediaType.MOVIE)
+    title_repo.titles_by_slug[title.slug] = title
+    for minute, label in [(15, "00:15:00"), (45, "00:45:00"), (107, "01:47:00")]:
+        title_repo.units_by_key[(title.id, minute)] = MediaUnit(
+            title_id=title.id, unit_order=minute, label=label
+        )
+
+    fake_llm = _SingleCallJsonLLM(batched_json)
+    graph_repo = LeakyFakeGraphRepo()
+    graph_svc = GraphService(
+        title_repo=title_repo,
+        graph_repo=graph_repo,
+        extractor=LLMGraphExtractor(fake_llm),
+    )
+    # Simulate Andrew having been shifted earlier to 00:45:00.
+    await graph_svc.ingest_structured(
+        "whiplash-2014",
+        ProgressCursor(unit_order=45, label="00:45:00"),
+        ExtractedGraphPayload(
+            entities=(
+                ExtractedEntity(
+                    "Andrew",
+                    "character",
+                    "Late partial extract.",
+                    image_url="https://image.tmdb.org/t/p/w185/miles.jpg",
+                ),
+            )
+        ),
+    )
+
+    enrich_svc = PlotEnrichmentService(
+        title_repo=title_repo,
+        ingestion_service=IngestionService(
+            title_repo=title_repo,
+            chunk_repo=InMemoryChunkRepo(),
+            embedder=SpyEmbedder(),
+            source_adapters=default_source_adapters(),
+        ),
+        graph_service=graph_svc,
+        plot_fetcher=StubPlotFetcher(
+            "Whiplash (2014 film)",
+            ["Opening at Shaffer.", "Middle conflict.", "Carnegie Hall finale."],
+        ),
+        llm_enabled=True,
+        llm_provider_name="gemini",
+    )
+
+    res = await enrich_svc.enrich("whiplash-2014")
+    assert fake_llm.call_count == 1
+    assert "Andrew" in fake_llm.last_user_prompt
+    assert res.status == "enriched"
+    assert res.relations_upserted == 2
+    assert "00:45:00" in res.message  # honestly reports skipped empty middle slice
+
+    early = await graph_svc.get_graph("whiplash-2014", ProgressCursor(15, "00:15:00"))
+    andrew = next(e for e in early.entities if e.canonical_name == "Andrew")
+    assert andrew.introduced_unit_label == "00:15:00"
+    assert andrew.image_url == "https://image.tmdb.org/t/p/w185/miles.jpg"

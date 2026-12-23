@@ -200,46 +200,57 @@ class PlotEnrichmentService:
         known_cast = [
             e.canonical_name for e in existing_graph.entities if e.entity_type == "character"
         ]
-        cast_hint = (
-            "Only extract characters and relationships actually mentioned in the text below. "
-            "When a character matches one of these existing cast names, reuse the exact name "
-            f"to preserve their portrait: {', '.join(known_cast)}.\n\n"
-            if known_cast
-            else ""
-        )
+        ordered_cursor_slices = [
+            (ProgressCursor(unit_order=unit.unit_order, label=unit.label), text)
+            for unit, text in slices
+        ]
 
-        total_entities = 0
-        total_relations = 0
-        extraction_errors = 0
-        for unit, text in slices:
-            cursor = ProgressCursor(unit_order=unit.unit_order, label=unit.label)
-            try:
-                g_res = await self._graph_service.extract_and_store(
-                    slug=slug,
-                    cursor=cursor,
-                    raw_content=f"{cast_hint}{text}",
-                )
-                total_entities += g_res.entities_upserted
-                total_relations += g_res.relations_upserted
-            except ExternalDependencyError as exc:
-                extraction_errors += 1
-                logger.warning("LLM extraction failed on %s %s: %s", slug, unit.label, exc)
-
-        if extraction_errors and total_relations == 0:
+        try:
+            (
+                total_entities,
+                total_relations,
+                skipped_labels,
+            ) = await self._graph_service.extract_timeline_and_store(
+                slug=slug,
+                slices=ordered_cursor_slices,
+                known_cast=known_cast,
+            )
+        except ExternalDependencyError as exc:
+            logger.warning("Batched LLM timeline extraction failed for %s: %s", slug, exc)
             return PlotEnrichResult(
                 status="extraction_failed",
                 title_slug=slug,
                 source_title=source_title,
                 units_indexed=len(slices),
-                entities_upserted=total_entities,
+                entities_upserted=0,
                 relations_upserted=0,
                 llm_enabled=True,
                 message=(
                     f"Indexed {len(slices)} checkpoints for Q&A, but LLM graph extraction "
-                    "failed. Check LLM_API_KEY / LLM_MODEL logs or add links manually."
+                    "failed. Check LLM_API_KEY / LLM_MODEL or try again in a moment."
                 ),
             )
 
+        if total_relations == 0 and total_entities == 0:
+            return PlotEnrichResult(
+                status="extraction_failed",
+                title_slug=slug,
+                source_title=source_title,
+                units_indexed=len(slices),
+                entities_upserted=0,
+                relations_upserted=0,
+                llm_enabled=True,
+                message=(
+                    f"Indexed {len(slices)} checkpoints for Q&A, but no relationships were "
+                    "extracted. Check LLM_API_KEY / LLM_MODEL or add links manually."
+                ),
+            )
+
+        skipped_note = (
+            f" (skipped empty slices: {', '.join(skipped_labels)})"
+            if skipped_labels
+            else ""
+        )
         return PlotEnrichResult(
             status="enriched",
             title_slug=slug,
@@ -249,7 +260,8 @@ class PlotEnrichmentService:
             relations_upserted=total_relations,
             llm_enabled=True,
             message=(
-                f"Built {total_relations} relationship links across {len(slices)} checkpoints "
-                f"from {source_title or 'plot notes'} ({self._llm_provider_name})."
+                f"Built {total_relations} relationship links across "
+                f"{len(slices) - len(skipped_labels)}/{len(slices)} checkpoints "
+                f"from {source_title or 'plot notes'} ({self._llm_provider_name}){skipped_note}."
             ),
         )
