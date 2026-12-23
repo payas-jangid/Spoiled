@@ -2,7 +2,15 @@
 
 from dataclasses import dataclass
 
-from app.domain.models import CatalogSearchResult, MediaType, SimilarTitleRecommendation
+from app.domain.models import (
+    CatalogCastMember,
+    CatalogSearchResult,
+    CatalogTitleDetails,
+    CatalogUnitSpec,
+    MediaType,
+    ProgressCursor,
+    SimilarTitleRecommendation,
+)
 
 
 @dataclass(frozen=True)
@@ -221,3 +229,62 @@ class MockExternalMediaCatalog:
 
         results.sort(key=lambda item: (-item.similarity_score, item.name))
         return results[:limit]
+
+    async def get_title_details(
+        self,
+        external_id: str,
+        media_type: MediaType,
+    ) -> CatalogTitleDetails | None:
+        entry = next(
+            (item for item in _CURATED_CATALOG if item.external_id == external_id),
+            None,
+        )
+        if entry is None:
+            return None
+
+        if entry.media_type == MediaType.MOVIE:
+            minutes = [15, 30, 45, 60, 75, 90]
+            units = tuple(
+                CatalogUnitSpec(
+                    unit_order=ProgressCursor.from_timestamp(m).unit_order,
+                    unit_label=ProgressCursor.from_timestamp(m).label,
+                    unit_name=(
+                        "Opening"
+                        if i == 0
+                        else ("Finale" if i == len(minutes) - 1 else f"Act Checkpoint {i + 1}")
+                    ),
+                    raw_content=f"# {entry.name}\n{entry.description}" if i == 0 else "",
+                )
+                for i, m in enumerate(minutes)
+            )
+            runtime = 90
+        else:
+            units = tuple(
+                CatalogUnitSpec(
+                    unit_order=ProgressCursor.from_episode(1, ep).unit_order,
+                    unit_label=ProgressCursor.from_episode(1, ep).label,
+                    unit_name=f"Episode {ep}",
+                    season_number=1,
+                    episode_number=ep,
+                    raw_content=f"# {entry.name}\n{entry.description}" if ep == 1 else "",
+                )
+                for ep in range(1, 5)
+            )
+            runtime = None
+
+        return CatalogTitleDetails(
+            external_id=entry.external_id,
+            slug=entry.slug,
+            name=entry.name,
+            media_type=entry.media_type,
+            description=entry.description,
+            genres=entry.genres,
+            release_year=entry.release_year,
+            poster_url=f"/posters/{entry.slug}.svg",
+            runtime_minutes=runtime,
+            units=units,
+            cast=(
+                CatalogCastMember(character_name=f"{entry.name} Lead", actor_name="Curated Cast"),
+            ),
+            source="curated",
+        )
