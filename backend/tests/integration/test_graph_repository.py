@@ -115,6 +115,37 @@ async def test_postgres_graph_repository_enforces_reveal_and_expiry_bounds() -> 
         julian_late = next(e for e in late.entities if e.canonical_name == "Julian")
         assert julian_late.image_url == "/characters/julian.svg"
         assert [r.relation_type for r in late.relations] == ["secretly_is"]
+
+        # Verify TMDB Cast placeholder upgrades to real intro timestamp while keeping image_url.
+        await graph_service.ingest_structured(
+            slug=slug,
+            cursor=ProgressCursor(unit_order=15, label="Cast"),
+            payload=ExtractedGraphPayload(
+                entities=(
+                    ExtractedEntity(
+                        "Mr. Kramer",
+                        "character",
+                        "Portrayed by Damon Gupton.",
+                        image_url="https://image.tmdb.org/t/p/w185/kramer.jpg",
+                    ),
+                ),
+            ),
+        )
+        await graph_service.ingest_structured(
+            slug=slug,
+            cursor=ProgressCursor.from_timestamp(75),
+            payload=ExtractedGraphPayload(
+                entities=(
+                    ExtractedEntity("Mr. Kramer", "character", "Conductor at Carnegie Hall."),
+                ),
+            ),
+        )
+        upgraded_graph = await graph_service.get_graph(slug, ProgressCursor.from_timestamp(90))
+        kramer = next(e for e in upgraded_graph.entities if e.canonical_name == "Mr. Kramer")
+        assert kramer.introduced_unit_label == "01:15:00"
+        assert kramer.introduced_at_unit_order == 75
+        assert kramer.description == "Conductor at Carnegie Hall."
+        assert kramer.image_url == "https://image.tmdb.org/t/p/w185/kramer.jpg"
     finally:
         if title_id is not None:
             async with session_factory() as session:
