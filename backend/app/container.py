@@ -43,6 +43,7 @@ from app.domain.ports import (
     WatchClubRepository,
 )
 from app.observability.metrics import get_prometheus_metrics
+from app.services.catalog_import import CatalogImportService
 from app.services.graph import GraphService
 from app.services.health import ReadinessService
 from app.services.ingestion import IngestionService
@@ -321,6 +322,25 @@ def get_recommendation_service(
     """Assemble the RecommendationService for pgvector + TMDB recommendations."""
     return RecommendationService(
         title_repo=title_repo,
+        similarity_repo=similarity_repo,
+        embedder=embedder,
+        external_catalog=external_catalog,
+    )
+
+
+def get_catalog_import_service(
+    title_repo: TitleRepository = Depends(get_title_repository),
+    ingestion_service: IngestionService = Depends(get_ingestion_service),
+    graph_service: GraphService = Depends(get_graph_service),
+    similarity_repo: TitleSimilarityRepository = Depends(get_title_similarity_repository),
+    embedder: EmbeddingProvider = Depends(get_embedding_provider),
+    external_catalog: ExternalMediaCatalogProvider = Depends(get_metadata_catalog),
+) -> CatalogImportService:
+    """Assemble the CatalogImportService for one-click TMDB/curated imports."""
+    return CatalogImportService(
+        title_repo=title_repo,
+        ingestion_service=ingestion_service,
+        graph_service=graph_service,
         similarity_repo=similarity_repo,
         embedder=embedder,
         external_catalog=external_catalog,

@@ -1,11 +1,12 @@
 """Similar title recommendations and catalog discovery endpoints."""
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from app.container import get_recommendation_service
+from app.container import get_catalog_import_service, get_recommendation_service
 from app.domain.errors import ExternalDependencyError, NotFoundError
 from app.domain.models import MediaType
+from app.services.catalog_import import CatalogImportService
 from app.services.recommendations import RecommendationService
 
 router = APIRouter(tags=["recommendations"])
@@ -46,6 +47,32 @@ class CatalogSearchDTO(BaseModel):
     genres: list[str]
     release_year: str | None = None
     poster_url: str | None = None
+    source: str
+
+
+class CatalogImportRequestDTO(BaseModel):
+    """Payload to import a catalog title with full checkpoints/episodes and cast."""
+
+    external_id: str = Field(default="", max_length=64)
+    slug: str = Field(min_length=1, max_length=128)
+    name: str = Field(min_length=1, max_length=256)
+    media_type: MediaType
+    description: str = ""
+    genres: list[str] = Field(default_factory=list)
+    poster_url: str | None = Field(default=None, max_length=512)
+
+
+class CatalogImportResponseDTO(BaseModel):
+    """Summary returned after one-click catalog import."""
+
+    title_slug: str
+    title_name: str
+    media_type: MediaType
+    poster_url: str | None = None
+    units_imported: int
+    characters_imported: int
+    first_unit_order: int
+    first_unit_label: str
     source: str
 
 
@@ -110,3 +137,31 @@ async def discover_catalog_titles(
         )
         for item in items
     ]
+
+
+@router.post("/catalog/import", response_model=CatalogImportResponseDTO)
+async def import_catalog_title(
+    body: CatalogImportRequestDTO,
+    service: CatalogImportService = Depends(get_catalog_import_service),
+) -> CatalogImportResponseDTO:
+    """Import a movie or series with runtime checkpoints/episodes and cast portraits."""
+    result = await service.import_title(
+        external_id=body.external_id,
+        slug=body.slug,
+        name=body.name,
+        media_type=body.media_type,
+        description=body.description,
+        genres=tuple(body.genres),
+        poster_url=body.poster_url,
+    )
+    return CatalogImportResponseDTO(
+        title_slug=result.title_slug,
+        title_name=result.title_name,
+        media_type=result.media_type,
+        poster_url=result.poster_url,
+        units_imported=result.units_imported,
+        characters_imported=result.characters_imported,
+        first_unit_order=result.first_unit_order,
+        first_unit_label=result.first_unit_label,
+        source=result.source,
+    )

@@ -124,6 +124,11 @@ class FailingExternalCatalog:
     ) -> list[SimilarTitleRecommendation]:
         raise RuntimeError("TMDB offline")
 
+    async def get_title_details(
+        self, external_id: str, media_type: MediaType
+    ) -> None:
+        raise RuntimeError("TMDB offline")
+
 
 @pytest.fixture
 def demo_titles() -> list[MediaTitle]:
