@@ -1,5 +1,7 @@
 import type {
   AskResponse,
+  CatalogImportPayload,
+  CatalogImportResponse,
   CatalogSearchResult,
   CreateTriviaPayload,
   IngestSyncResponse,
@@ -305,4 +307,15 @@ export async function discoverCatalogTitles(
   if (mediaType) params.set("media_type", mediaType);
   const response = await fetch(`${API_BASE}/catalog/discover?${params.toString()}`);
   return parseJson<CatalogSearchResult[]>(response);
+}
+
+export async function importCatalogTitle(
+  payload: CatalogImportPayload
+): Promise<CatalogImportResponse> {
+  const response = await fetch(`${API_BASE}/catalog/import`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return parseJson<CatalogImportResponse>(response);
 }

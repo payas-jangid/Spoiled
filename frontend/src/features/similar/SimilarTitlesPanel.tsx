@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { discoverCatalogTitles, fetchSimilarTitles, ingestTitleUnit } from "../../api/client";
+import { discoverCatalogTitles, fetchSimilarTitles, importCatalogTitle } from "../../api/client";
 import { PlusIcon, SendIcon } from "../../components/Icons";
 import { PosterThumb } from "../../components/PosterThumb";
 import type {
@@ -69,27 +69,18 @@ export function SimilarTitlesPanel({
   async function handleImportCandidate(candidate: CatalogSearchResult) {
     setImportingSlug(candidate.slug);
     setError(null);
-    const isMovie = candidate.media_type === "movie";
-    const isEpisodic = candidate.media_type === "tv_show" || candidate.media_type === "anime";
-    const unitOrder = isMovie ? 15 : isEpisodic ? 10001 : 1;
-    const unitLabel = isMovie ? "00:15:00" : isEpisodic ? "S01E01" : "Ch. 1";
 
     try {
-      await ingestTitleUnit(candidate.slug, {
-        title_name: candidate.name,
+      const imported = await importCatalogTitle({
+        external_id: candidate.external_id,
+        slug: candidate.slug,
+        name: candidate.name,
         media_type: candidate.media_type,
-        title_description: candidate.description,
-        unit_order: unitOrder,
-        unit_label: unitLabel,
-        unit_name: isMovie ? "Opening Act" : "Premiere",
-        source_type: "markdown",
-        raw_content: `# ${candidate.name}\n${candidate.description || "Premiere premise indexed in Spoiled."}`,
-        season_number: isEpisodic ? 1 : undefined,
-        episode_number: isEpisodic ? 1 : undefined,
-        chapter_number: isMovie || isEpisodic ? undefined : 1,
+        description: candidate.description,
+        genres: candidate.genres,
         poster_url: candidate.poster_url || undefined,
       });
-      await onImportedTitle(candidate.slug, unitOrder);
+      await onImportedTitle(imported.title_slug, imported.first_unit_order);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -173,7 +164,8 @@ export function SimilarTitlesPanel({
           <div>
             <h3 className="panel-title">Discover &amp; Import Movies or Series</h3>
             <p className="muted-note">
-              Search the catalog (curated offline or live TMDB when configured) to add new titles
+              Search the catalog to import runtime checkpoints, episodes, posters, and cast portraits
+              automatically
             </p>
           </div>
         </div>
