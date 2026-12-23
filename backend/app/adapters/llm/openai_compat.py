@@ -1,11 +1,14 @@
 """OpenAI-compatible chat completions LLM adapter with SSE streaming."""
 
+import asyncio
 import json
 from collections.abc import AsyncIterator
 
 import httpx
 
 from app.domain.errors import ExternalDependencyError
+
+_RETRYABLE_STATUS_CODES = {429, 503, 504}
 
 
 class OpenAICompatibleLLM:
@@ -16,7 +19,7 @@ class OpenAICompatibleLLM:
         api_url: str,
         api_key: str,
         model: str,
-        timeout_seconds: float = 45.0,
+        timeout_seconds: float = 60.0,
     ) -> None:
         if not api_key:
             raise ExternalDependencyError("LLM_API_KEY is required for OpenAI-compatible LLM")
@@ -44,19 +47,28 @@ class OpenAICompatibleLLM:
 
     async def generate_text(self, system_prompt: str, user_prompt: str) -> str:
         payload = self._payload(system_prompt, user_prompt, stream=False)
-        try:
-            async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
-                response = await client.post(
-                    self._api_url,
-                    json=payload,
-                    headers=self._headers(),
-                )
-                response.raise_for_status()
-                body = response.json()
-        except httpx.HTTPError as exc:
-            raise ExternalDependencyError(f"LLM API request failed: {exc}") from exc
-
-        return str(body["choices"][0]["message"]["content"])
+        last_exc: Exception | None = None
+        async with httpx.AsyncClient(timeout=self._timeout_seconds) as client:
+            for attempt in range(2):
+                try:
+                    response = await client.post(
+                        self._api_url,
+                        json=payload,
+                        headers=self._headers(),
+                    )
+                    if response.status_code in _RETRYABLE_STATUS_CODES and attempt == 0:
+                        await asyncio.sleep(1.5)
+                        continue
+                    response.raise_for_status()
+                    body = response.json()
+                    return str(body["choices"][0]["message"]["content"])
+                except httpx.HTTPError as exc:
+                    last_exc = exc
+                    if attempt == 0:
+                        await asyncio.sleep(1.0)
+                        continue
+                    break
+        raise ExternalDependencyError(f"LLM API request failed: {last_exc}") from last_exc
 
     async def stream_text(self, system_prompt: str, user_prompt: str) -> AsyncIterator[str]:
         payload = self._payload(system_prompt, user_prompt, stream=True)
